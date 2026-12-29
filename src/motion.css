@@ -1,0 +1,61 @@
+/* Segmented controls, pointer highlight and press states. */
+body[data-mist] [data-mist-track]{position:relative;isolation:isolate}
+body[data-mist] [data-mist-track]::before{
+ content:"";z-index:-1;pointer-events:none;position:absolute;left:0;top:0;
+ width:var(--mg-tw);height:var(--mg-th);
+ transform:translate3d(var(--mg-tx),var(--mg-ty),0);
+ border-radius:14px;background:var(--mg-shine),var(--mg-pressed);
+ box-shadow:var(--mg-edge),var(--mg-lift)
+}
+body[data-mist] [data-mist-track="hover"]::before{
+ border-radius:18px;background:var(--mg-shine),var(--mg-ui);box-shadow:var(--mg-hairline);
+}
+body[data-mist] [data-mist-track=tabs]::before{border-radius:17px}
+body[data-mist] [data-slot=sidebar] [data-mist-track=hover] [class*="_panelRow"]:hover,
+body[data-mist] [data-conversation-tabs][data-mist-track] > [aria-selected=true],
+body[data-mist] [data-shortcut-modal=settings] nav [data-mist-track] [aria-current=true]{
+ background:none!important;box-shadow:none!important
+}
+body[data-mist] :is([data-slot=sidebar],[data-shortcut-modal=settings],[data-slot="conversation.header"],[data-composer-card],[data-menu-material],#mist-menu) :is(button,[role=tab],[role=menuitem],[data-row-key]):focus-visible:not([data-dsh-automatic-focus],[data-dsh-pointer-focus]){
+ outline:2px solid var(--mg-focus);outline-offset:-2px;
+}
+body[data-mist] :is([role=switch],#mist-panel input[type=range]){touch-action:pan-y}
+body[data-mist] button[data-mist-sliding][role=switch] [class*="_thumb"],
+#mist-panel input[type=checkbox][data-mist-sliding]::before{
+ transform:translateX(var(--mg-slide))!important;transition:none!important;scale:1.14 1.07
+}
+body[data-mist] button[role=switch][data-mist-aim=true],#mist-panel input[data-mist-aim=true]{background:#19b87c!important}
+body[data-mist] button[role=switch][data-mist-aim=false],#mist-panel input[data-mist-aim=false]{background:rgb(var(--mg-inv)/.24)!important}
+@media (prefers-reduced-motion:no-preference){
+ body[data-mist] [data-mist-track]::before {
+  transition:transform .295s cubic-bezier(.21,.95,.28,1.095),width .22s ease,height .22s ease,background-color .18s;
+ }
+ body[data-mist] :is([data-slot=sidebar] [data-row-key],[data-slot=sidebar] [class*="_panelRow"],[data-composer-card] button,[data-shortcut-modal=settings] button,[data-slot="conversation.header"] button,[data-composer-card],[data-turn-process],[data-slot="sidebar.session.action"] > button,[class*="_heroWorkspaceRow"] button,#mist-open){
+  transition:scale .25s var(--mg-ease),box-shadow .24s,background-color .18s,color .15s;
+ }
+ body[data-mist] :is([data-slot="sidebar.session.action"] > button,[data-sidebar-right-expand],[class*="_heroWorkspaceRow"] button,#mist-open,[data-composer-card] button[class*="_primary"]):enabled:hover{scale:1.023}
+ body[data-mist] :is([data-composer-card],[data-slot="sidebar.session.action"] > button,[class*="_heroWorkspaceRow"] button,[data-message-bubble],#mist-open,[data-shortcut-modal=settings] [class$="_selector"]){
+  --mg-shine:radial-gradient(ellipse 145px 62px at var(--mg-x,-280px) var(--mg-y,0px),#ffffff23,transparent),linear-gradient(134deg,#ffffff1c,transparent 42%,#ffffff09);
+ }
+ body[data-mist] :is([data-slot=sidebar] button,[data-composer-card] button,[data-shortcut-modal=settings] button,[data-slot="conversation.header"] button,[data-turn-process],[class*="_heroWorkspaceRow"] button,#mist-open):enabled:active:not([role=switch]){scale:.964;transition-duration:.09s}
+ body[data-mist] [data-slot=sidebar] [data-row-key]:active{scale:.982}
+ body[data-mist] button[role=switch] [class*="_thumb"]{transition:transform .25s cubic-bezier(.25,.91,.25,1.17),scale .18s}
+ body[data-mist] [data-shortcut-modal=settings]{animation:mg-sheet-enter .28s cubic-bezier(.2,.91,.27,1.04)}
+ body[data-mist] [data-shortcut-modal=settings] [data-slot="settings.section"] > [data-slot-item] > :first-child{
+  animation:mg-section-enter .2s ease-out;
+ }
+ body[data-mist] [data-message-bubble]{animation:mg-message-enter .23s var(--mg-ease);transform-origin:right bottom}
+ body[data-mist] [data-menu-material]:not([data-menu-phase]) > [role=presentation]{animation:mg-enter .16s ease-out}
+ #mist-panel nav::before,#mist-panel .ink-choice::before{transition:transform .32s cubic-bezier(.22,.93,.21,1.12),scale .22s}
+ #mist-panel input[type=range]::-webkit-slider-thumb{transition:scale .2s var(--mg-ease,ease),background .18s}
+ #mist-panel input[type=range]:active::-webkit-slider-thumb{scale:1.19 1.17;background:#ffffffb8}
+ #mist-panel :is(nav,.ink-choice):active::before{scale:1.025 1.07}
+ #mist-panel input[type=checkbox]:active::before{scale:1.21 1.05}
+}
+@keyframes mg-sheet-enter{from{opacity:0;scale:.977;translate:0 7px}to{opacity:1;scale:1;translate:0}}
+@keyframes mg-section-enter{from{opacity:.4;translate:5px 0}to{opacity:1;translate:0}}
+@keyframes mg-message-enter{from{opacity:.65;scale:.988;translate:0 3px}to{opacity:1;scale:1;translate:0}}
+@keyframes mg-enter{from{opacity:0;scale:.965;translate:0 3px}to{opacity:1;scale:1;translate:0}}
+@media (prefers-reduced-motion:reduce){
+ body[data-mist] :is([data-composer-card],[role=switch] [class*="_thumb"],[data-mist-track]::before){transition:none}
+}

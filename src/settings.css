@@ -1,0 +1,159 @@
+/* Use the material child of Harness popovers. Filtering the anchor would break
+   fixed-position submenus and apply the tint twice. */
+body[data-mist] [data-menu-material]{
+ background:none!important;backdrop-filter:none!important;border-radius:17px!important;
+ color:var(--mg-ink)!important;box-shadow:var(--mg-depth)!important;border-color:transparent!important
+}
+body[data-mist] [data-menu-material] > [class*="_material"],
+body[data-mist] :is([role=menu],[role=listbox],[role=tooltip],[popover]:popover-open):not([data-menu-material]):where(:not(#mist-menu)),
+body[data-mist] :is([data-session-panel],[role=dialog],[role=alertdialog],[data-shortcut-modal]):where(:not(#mist-panel)) {
+ color:var(--mg-ink)!important; background:var(--mg-shine),var(--mg-floating)!important;
+ backdrop-filter:var(--mg-pop)!important;box-shadow:var(--mg-edge),var(--mg-depth)!important;
+ border-radius:20px;border-color:transparent!important;
+}
+body[data-mist] [data-menu-material] > [class*="_material"]{border-radius:inherit;box-shadow:var(--mg-edge)!important}
+body[data-mist] [data-menu-material] > [class*="_material"]{
+ background:var(--mg-shine),linear-gradient(rgb(255 255 255/var(--mist-glass-opacity,.10)),rgb(255 255 255/var(--mist-glass-opacity,.10))),var(--mg-floating)!important;
+}
+body[data-mist] :is([role=menu],[role=listbox],[data-menu-material]) :is([role=menuitem],[role=option],[role=menuitemradio],[role=menuitemcheckbox]){
+ color:var(--mg-ink);border-radius:12px;
+}
+body[data-mist] [data-menu-material] :is([class*="_itemIcon"],[class*="_shortcut"],kbd){color:var(--mg-sub)}
+body[data-mist] :is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=option],[role=treeitem]):is(:hover,:focus-visible,[data-highlighted],[aria-selected=true]):not(:disabled,[aria-disabled=true]){
+ background:var(--mg-hov)!important;box-shadow:inset 0 1px #ffffff32;
+}
+body[data-mist] [role=tooltip]{font-size:12px;border-radius:11px!important}
+body[data-mist] :is([class*="_mask"]:has(+ [role=dialog]),[class*="_mask"]:has(+ [data-shortcut-modal])) {
+ background:rgb(0 8 18/.17)!important;backdrop-filter:none!important
+}
+body[data-mist] [role=dialog][data-shortcut-modal=settings] {
+ --mg-sheet:rgb(var(--mg-frost-rgb)/.20);isolation:isolate;
+ background:var(--mg-shine),var(--mg-sheet)!important;
+ backdrop-filter:blur(clamp(12px,calc(var(--mist-blur)*.65),24px)) saturate(var(--mist-pop-saturation,148%))!important;
+ border-radius:28px;box-shadow:0 25px 90px #00112647,0 6px 19px #000d231f!important;
+}
+/* A veil of the same viewport-aligned wallpaper lets the sheet carry the
+   landscape even when two already blurred panes are underneath it. */
+body[data-mist] [data-shortcut-modal=settings]::before{
+ content:"";position:absolute;inset:-12px;z-index:-2;pointer-events:none;
+ background:linear-gradient(rgb(0 7 13/var(--mist-fog)),rgb(0 7 13/var(--mist-fog))),var(--mist-wall) center/cover fixed;
+ opacity:.60;filter:blur(clamp(4px,calc(var(--mist-blur)*.24),12px)) saturate(125%);
+}
+body[data-mist] [data-shortcut-modal=settings]::after{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+ background:var(--mg-shine),var(--mg-map,none) center/100% 100%,var(--mg-veil);box-shadow:var(--mg-edge);
+}
+body[data-mist] [data-shortcut-modal=settings] > [class$="_navTitle"] {
+ padding:18px 18px 8px 24px;font-weight:650;letter-spacing:.01em;font-size:18px;
+}
+body[data-mist] [data-shortcut-modal=settings] > nav {
+ margin:3px 0 14px 14px;padding:8px;box-sizing:border-box;border-radius:20px;
+ background:var(--mg-soft),linear-gradient(rgb(255 255 255/var(--mist-glass-opacity,.10)),rgb(255 255 255/var(--mist-glass-opacity,.10))),var(--mg-card)!important;box-shadow:var(--mg-hairline);
+ backdrop-filter:blur(6px) saturate(var(--mist-mini-saturation,137%));
+}
+body[data-mist] [data-shortcut-modal=settings] [class*="_navCell"] {
+ color:var(--mg-ink);border-radius:14px;padding-inline:12px;gap:10px
+}
+body[data-mist] [data-shortcut-modal=settings] nav [aria-current=true]{
+ background:var(--mg-shine),var(--mg-pressed)!important;color:var(--mg-ink)!important;
+ box-shadow:var(--mg-edge),var(--mg-lift);font-weight:580;
+}
+body[data-mist] [data-shortcut-modal=settings] nav [aria-current=true] [class$="_navIcon"]{color:var(--mg-link)}
+body[data-mist] [data-shortcut-modal=settings] > [class$="_options"]{background:none!important}
+body[data-mist] [data-shortcut-modal=settings] :is([class$="_card"],[class*="_card "],[class$="_settingsCard"],[class$="_groupCard"],[class*="_setupCard"],[class*="_rowCard"],[class*="_addCard"],[class*="_providerCard"],[class*="_accountCard"]){
+ background:var(--mg-soft),linear-gradient(rgb(255 255 255/var(--mist-glass-opacity,.10)),rgb(255 255 255/var(--mist-glass-opacity,.10))),var(--mg-card)!important;
+ box-shadow:var(--mg-hairline),0 4px 11px #00102c08;backdrop-filter:blur(5px) saturate(var(--mist-mini-saturation,137%));
+ border:1px solid transparent!important;border-radius:19px;
+}
+body[data-mist] [data-shortcut-modal=settings] [class*="_editorFooterSticky"]{
+ background:var(--mg-card)!important;backdrop-filter:var(--mg-mini);box-shadow:0 -1px var(--mg-rule)
+}
+body[data-mist] [data-shortcut-modal=settings] [class*="_editorFooterSticky"]::after{pointer-events:none}
+body[data-mist] [data-shortcut-modal=settings] [data-agent-preset-id] [data-tone=solid]{
+ color:var(--mg-link)!important;background:var(--mg-field)!important;
+ box-shadow:inset 0 0 0 1px var(--mg-stroke);font-weight:560;
+}
+body[data-mist] [data-shortcut-modal=settings] [class*="_primaryButton"]{
+ background:linear-gradient(130deg,#1576d8,#015fb6)!important;color:#fff!important;border-radius:13px;box-shadow:var(--mg-edge);
+}
+body[data-mist] [data-shortcut-modal=settings] [class*="_primaryButton"]:disabled{background:var(--mg-ui)!important;color:var(--mg-sub)!important;opacity:.78}
+body[data-mist] [data-shortcut-modal=settings] :is([class*="_secondaryButton"],[class$="_addButton"]){
+ background:var(--mg-control)!important;color:var(--mg-ink)!important;border-radius:13px;box-shadow:var(--mg-hairline)
+}
+body[data-mist] [data-shortcut-modal=settings] [class$="_groupTitle"]{
+ padding-inline:5px;color:var(--mg-sub);font-weight:600;font-size:13px
+}
+body[data-mist] [data-shortcut-modal=settings] :is([class$="_desc"],[class$="_description"],[class$="_subTitle"],[class$="_help"],[class$="_unit"]){color:var(--mg-sub)!important}
+body[data-mist] :is([data-shortcut-modal],[role=dialog]) :is([class*="_themeCube"],[class$="_selector"],[class$="_stepper"],[class$="_outline"],[class*="_outline "],[class$="_selectTrigger"],[class$="_select"]),
+body[data-mist] [data-shortcut-modal=settings] > [class$="_header"] button,
+body[data-mist] :is([role=combobox],select,input:is([type=text],[type=number],[type=search],[type=url],[type=password]),textarea:not([data-composer-input])):not(#mist-panel *,[class$="_searchField"] input) {
+ color:var(--mg-ink)!important;background:var(--mg-soft),var(--mg-field)!important;
+ box-shadow:var(--mg-hairline),0 2px 6px #07162a0b!important;
+ border-radius:13px;border-color:transparent!important;backdrop-filter:var(--mg-mini)
+}
+body[data-mist] [data-shortcut-modal=settings] > [class$="_header"] button{border-radius:16px}
+body[data-mist] [data-shortcut-modal=settings] > [class$="_header"] [class$="_close"]{border-radius:50%}
+body[data-mist] [data-shortcut-modal=settings] [class$="_stepper"] button{background:transparent!important;color:var(--mg-ink)}
+body[data-mist] [data-shortcut-modal=settings] :is([class*="_themeCube"],[class$="_selector"],[class$="_stepper"],[class$="_header"] button):hover{
+ background-color:var(--mg-hov)!important
+}
+body[data-mist] [data-shortcut-modal=settings] [class*="_themeCube"]{border-radius:16px}
+body[data-mist] [data-shortcut-modal=settings] [class*="_themeCube"][class*="_selected"]{
+ background:var(--mg-shine),var(--mg-tint)!important;box-shadow:inset 0 0 0 2px var(--mg-focus),var(--mg-lift)!important;
+}
+body[data-mist] :is(input,textarea)::placeholder{color:var(--mg-quiet);opacity:1}
+body[data-mist] button[role=switch]{
+ width:40px;height:23px;flex:none;padding:2px;border:none;border-radius:99px;
+ background:rgb(var(--mg-inv)/.25)!important;
+ box-shadow:inset 0 1px 3px #02234324,inset 0 0 0 1px var(--mg-rule),0 1px #ffffff35;
+}
+body[data-mist] button[role=switch] [class*="_thumb"]{
+ width:19px;height:19px;border-radius:50%;
+ background:linear-gradient(#fff,#edf3f9)!important;box-shadow:inset 0 0 0 1px #ffffffd9,0 1px 4px #03182f40;
+}
+body[data-mist] button[role=switch][aria-checked=true]{background:linear-gradient(125deg,#2acb88,#16b177)!important}
+body[data-mist] button[role=switch][aria-checked=true] [class*="_thumb"]{transform:translateX(17px)}
+body[data-mist] button[role=switch]:active [class*="_thumb"]{scale:1.17 1.08;opacity:.93}
+@media(max-width:767px) {
+ body[data-mist] [data-shortcut-modal=settings] > nav {margin:0 10px 8px;padding:5px;border-radius:16px}
+ body[data-mist] [data-shortcut-modal=settings] [class*="_navCell"]{padding-inline:8px}
+}
+
+/* Desktop caption command menu, mounted only while it is open. */
+#mist-menu {
+ position:fixed;z-index:1120;box-sizing:border-box;width:min(246px,calc(100vw - 12px));
+ max-height:calc(100dvh - 52px);padding:6px;overflow:auto;overscroll-behavior:contain;
+ border-radius:18px;color:var(--mg-ink);font:14px/1.4 var(--dsw-font-family,system-ui);
+ -webkit-app-region:no-drag;user-select:none;
+ background:var(--mg-shine),rgb(var(--mg-frost-rgb)/.59);
+ backdrop-filter:blur(23px) saturate(var(--mist-pop-saturation,148%));
+ box-shadow:var(--mg-edge),0 17px 45px #01132640,0 3px 9px #00122322;
+ transform-origin:12% 0%;outline:none;
+}
+
+body[data-mist] [data-shortcut-modal="settings"] [data-mist-settings-entry]{
+ position:relative;outline:1px solid transparent;outline-offset:2px;
+}
+body[data-mist] [data-shortcut-modal="settings"] [data-mist-settings-entry]:hover,
+body[data-mist] [data-shortcut-modal="settings"] [data-mist-settings-entry]:focus-visible{
+ background:var(--mg-shine),var(--mg-hov)!important;outline-color:var(--mg-stroke);
+ box-shadow:var(--mg-hairline),var(--mg-lift)!important;
+}
+#mist-menu button {
+ display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:34px;
+ padding:7px 10px;border:0;border-radius:11px;background:none;color:inherit;font:inherit;text-align:left;
+}
+#mist-menu button[data-active]:enabled{
+ color:#fff!important;background:linear-gradient(115deg,#1976cb,#0965ca)!important;
+ box-shadow:inset 0 1px #ffffff57,0 2px 5px #00254a20;
+}
+#mist-menu svg{width:16px;height:16px;flex:none}
+#mist-menu kbd{margin-left:auto;font:12px/1.5 var(--dsw-font-family,system-ui);color:var(--mg-sub);white-space:nowrap}
+#mist-menu button[data-active] kbd{color:inherit}
+#mist-menu [data-cmd=native] kbd{font-size:20px;line-height:16px}
+#mist-menu [role=separator]{height:1px;margin:5px 9px;background:var(--mg-stroke)}
+#mist-menu button:disabled{opacity:.5}
+@media(prefers-reduced-motion:no-preference){
+ #mist-menu{animation:mg-enter .185s var(--mg-ease)}
+ #mist-menu button:active{scale:.985}
+}

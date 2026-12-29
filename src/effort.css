@@ -1,0 +1,162 @@
+/* All three rows share one host surface. In particular, leave the fixed CSS
+   anchor on the portal intact. Refraction belongs to its inert material layer. */
+body[data-mist] [data-model-menu][data-menu-material] {
+  border-radius:21px!important;
+}
+body[data-mist] [data-model-menu][data-menu-material] > [class*="_material"] {
+  background:var(--mg-shine),linear-gradient(rgb(255 255 255/var(--mist-glass-opacity)),transparent 94%),
+    color-mix(in srgb,var(--mg-floating) 92%,transparent)!important;
+  box-shadow:var(--mg-edge)!important;
+}
+body[data-mist] [data-model-menu][data-menu-material] > [class*="_material"][data-lg-optics=svg] {
+  backdrop-filter:var(--lg-filter) saturate(var(--mist-pop-saturation))!important;
+}
+body[data-mist] [data-model-menu]:is([data-mist-model-root],[data-mist-effort-pane]) {
+  box-sizing:border-box;min-width:min(264px,calc(100vw - 24px));padding:7px!important;
+}
+body[data-mist] [data-model-menu][data-mist-model-root] {
+  overflow-y:auto;overscroll-behavior:contain;
+}
+body[data-mist] [data-mist-model-root] button[role=menuitem]:not(:has([data-ces-part="host"])) {
+  box-sizing:border-box;flex:none;min-width:0;width:100%;height:38px;
+  padding:0 11px;gap:6px;border:0;border-radius:13px;
+  font-size:13px;line-height:20px;font-weight:400;
+}
+body[data-mist] [data-mist-model-root] [role=menuitem] > svg:last-child {
+  width:13px;height:13px;flex:none;color:var(--mg-quiet)
+}
+body[data-mist] [data-mist-model-root] [role=menuitem] > :is([class*="_cellValue"],[class$="_state"]) {
+  color:var(--mg-sub);font:inherit;
+}
+body[data-mist] [data-mist-model-root] > [data-mist-effort-cell]:not(:has([data-ces-part="host"])) {
+  background:none!important;box-shadow:none!important;
+}
+body[data-mist] [data-mist-model-root] > [data-mist-effort-cell]:hover [class*="_cellLabel"] {
+  color:color-mix(in srgb,var(--mg-ink) 70%,var(--mg-accent))
+}
+/* Interpolate before reducing hue modulo 360. Even the longest path keeps
+   moving in its original direction instead of doubling back through green. */
+body[data-mist] [data-mist-strength] {
+  --mg-phase:calc(var(--mg-tone,0) + max(0,var(--mg-tone,0) - 3)*.28);
+  --mg-end:calc(var(--mg-hue-origin) + var(--mg-phase)*var(--mg-hue-step));
+  --mg-mid:calc(var(--mg-h0) * .54 + var(--mg-end) * .46);
+}
+body[data-mist] [data-model-menu][data-mist-strength]:not([data-mist-strength=neutral]) [data-mist-effort-cell] [class*="_cellValue"],
+body[data-mist] [data-slot="conversation.input.model"] button:not(:disabled) > [data-mist-strength] {
+  font-weight:600;color:oklch(var(--mg-level-l) var(--mg-level-c) var(--mg-end));
+  text-shadow:var(--mg-text-shadow);
+}
+body[data-mist] [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup=menu]:not(:disabled) {
+  --dsw-alias-button-info-fill:var(--mg-link);
+  border-radius:99px;corner-shape:round;
+  background:rgb(var(--mg-rgb)/.22)!important;
+}
+body[data-mist] [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup=menu]:not(:disabled):is(:hover,[aria-expanded=true]) {
+  background:var(--mg-shine),rgb(var(--mg-rgb)/.34)!important;
+}
+body[data-mist] [data-slot="conversation.input.model"] button:not(:disabled) > :is([class*="_triggerCaption"],[class*="_triggerEffort"]):not([data-mist-strength],[data-ces-seat-levels]) {
+  color:var(--mg-quiet)
+}
+body[data-mist] [data-slot="conversation.input.model"] [aria-expanded=true][data-dsh-pointer-focus] {
+  outline:none;
+}
+body[data-mist] [data-mist-model-root] [data-mist-effort-cell] [data-mist-preview] {font-size:0}
+body[data-mist] [data-mist-effort-cell] [data-mist-preview]::after {
+  content:attr(data-mist-preview);font-size:13px;
+}
+
+/* The hit area stays wide. Only the rail itself and the moving lens paint. */
+[data-mist-effort][hidden],body:not([data-mist]) [data-mist-effort] {display:none!important}
+body[data-mist] [data-mist-effort] {
+  position:relative;box-sizing:border-box;display:flex;align-items:center;flex:none;
+  margin:-2px 0 1px;height:38px;padding:0 11px 5px;cursor:pointer;outline:0;
+  touch-action:none;user-select:none;direction:ltr;-webkit-app-region:no-drag;
+}
+body[data-mist] [data-mist-effort][aria-disabled=true] {cursor:wait}
+body[data-mist] [data-mist-effort]:focus-visible:not([data-pointer]) .mg-effort-knob {
+  outline:2px solid var(--mg-focus);outline-offset:2px
+}
+.mg-effort-rail {
+  --mg-center:calc(15px + (100% - 30px)*var(--mg-at,0));
+  --mg-start-color:oklch(82% .15 var(--mg-h0));
+  --mg-mid-color:oklch(72% .16 var(--mg-mid,var(--mg-hue-origin)));
+  --mg-tip-color:oklch(67% .205 var(--mg-end,var(--mg-hue-origin)));
+  position:relative;width:100%;height:12px;border-radius:99px;corner-shape:round;
+  background:var(--mg-rail);box-shadow:var(--mg-rail-depth);pointer-events:none;
+}
+.mg-effort-fill {
+  position:absolute;inset:0 auto 0 0;width:var(--mg-center);border-radius:inherit;corner-shape:round;
+  background:linear-gradient(180deg,#ffffff52,transparent 50%,#01163810),
+    linear-gradient(95deg in oklch,var(--mg-start-color),var(--mg-mid-color) 43%,var(--mg-tip-color) 91%);
+  box-shadow:inset 0 1px #ffffff80,inset 0 -1px #06162814,0 2px 9px color-mix(in srgb,var(--mg-mid-color) 24%,transparent);
+}
+[data-mist-strength=neutral] .mg-effort-fill {visibility:hidden}
+.mg-effort-glints {
+  position:absolute;inset:0 12px 0 5px;
+  filter:drop-shadow(0 0 clamp(0px,calc((var(--mg-tone,0) - 3)*.65px),2px) #fff8)
+}
+.mg-effort-glints[hidden],.mg-effort-glints i[hidden] {display:none!important}
+.mg-effort-glints i {
+  position:absolute;translate:-50% -50%;height:2px;width:2px;
+  border-radius:50%;background:white;box-shadow:0 0 4px #fff;opacity:.85;
+}
+.mg-effort-glints i.star {
+  width:7px;height:8px;
+  clip-path:polygon(50% 0,60% 36%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 36%);
+}
+.mg-effort-glints i:nth-child(3n+1):not(.star) {width:1.4px;height:1.4px}
+.mg-effort-ticks {
+  position:absolute;inset:0 13.5px;display:flex;align-items:center;justify-content:space-between
+}
+.mg-effort-ticks i {
+  width:3px;height:3px;border-radius:50%;corner-shape:round;background:#ffffffc9;
+  box-shadow:0 0 0 .5px #10274631;
+}
+.mg-effort-knob {
+  --lg-overlay:var(--mg-lens-shine);
+  position:absolute;left:var(--mg-center);top:50%;translate:-50% -50%;corner-shape:round;
+  width:30px;height:21px;border-radius:99px;
+  background-image:var(--lg-overlay);box-shadow:var(--mg-lens-edge);
+}
+[data-mist-strength]:not([data-mist-strength=neutral]) .mg-effort-knob {
+  --lg-overlay:linear-gradient(155deg,#ffffffeb,#ffffff35 47%,#ffffff14 70%,#ffffffa6),
+    linear-gradient(118deg,color-mix(in oklch,var(--mg-mid-color) 46%,#ffffff95),color-mix(in oklch,var(--mg-tip-color) 85%,white));
+  box-shadow:var(--mg-lens-edge),0 2px 10px color-mix(in srgb,var(--mg-tip-color) 44%,transparent);
+}
+[data-mist-effort][data-default] .mg-effort-knob {opacity:.6}
+[data-mist-effort]:hover .mg-effort-knob {scale:1.055}
+[data-mist-effort][data-drag] .mg-effort-knob {
+  scale:1.19 1.17;
+  --lg-overlay:linear-gradient(155deg,#ffffffde,#ffffff42 44%,#ffffff57 76%,#ffffffe0),
+    linear-gradient(125deg,transparent,color-mix(in oklch,var(--mg-tip-color) 55%,transparent));
+}
+[data-mist-strength=neutral] [data-mist-effort][data-drag] .mg-effort-knob {--lg-overlay:var(--mg-lens-shine)}
+@media(prefers-reduced-motion:no-preference) {
+  .mg-effort-glints i {animation:mg-glint 2.3s ease-in-out infinite}
+  .mg-effort-glints i:nth-child(even) {animation-duration:3.1s;animation-direction:reverse}
+  .mg-effort-glints i.star {animation-duration:2s;animation-direction:normal}
+  .mg-effort-knob {transition:scale .2s var(--mg-ease)}
+  [data-mist-effort]:not([data-drag]) .mg-effort-knob {
+    transition:scale .24s var(--mg-ease),left .2s var(--mg-ease)
+  }
+  [data-mist-effort]:not([data-drag]) .mg-effort-fill {transition:width .2s var(--mg-ease)}
+}
+@keyframes mg-glint {
+  from{transform:translate(-2px,2px) scale(.56);opacity:.21}
+  48%{transform:translate(1px,-1px) scale(1.08);opacity:1}
+  to{transform:translate(5px,-3px) scale(.5);opacity:.1}
+}
+
+/* The drilled pane stays native and scrollable, even in a very short window. */
+body[data-mist] [data-mist-effort-pane] > [class*="_groups"] {
+  display:flex;flex-direction:column;gap:2px;min-height:0;overflow-y:auto;
+}
+body[data-mist] [data-mist-effort-pane] [role=menuitemradio] {
+  flex:none;min-height:37px;border-radius:13px!important;padding-inline:11px;
+}
+body[data-mist] [data-mist-effort-pane] [role=menuitemradio][aria-checked=true] {
+  background:var(--mg-shine),var(--mg-pressed)!important;box-shadow:var(--mg-edge);color:var(--mg-ink);
+}
+body[data-mist] [data-model-menu][role=group] > [role=menu][class*="_groups"] {
+  background:none!important;backdrop-filter:none!important;box-shadow:none!important;border-radius:12px;
+}

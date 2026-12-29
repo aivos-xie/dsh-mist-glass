@@ -1,0 +1,52 @@
+/* Keep the optical edge and foreground independent of pane density. */
+body[data-mist][data-mist-clear] :is([data-mist-zone=reading],[data-mist-zone=page],[data-mist-zone=right],[data-mist-zone=sidebar])::before{
+ background:linear-gradient(124deg,#ffffff13,transparent 26%,transparent 74%,#ffffff09),
+ var(--mg-map,none) center/100% 100% no-repeat,
+ linear-gradient(rgb(255 255 255/calc(var(--mist-glass-opacity)*var(--mg-density))),rgb(255 255 255/calc(var(--mist-glass-opacity)*var(--mg-density)))),
+ rgb(var(--mg-frost-rgb)/calc(.16 * var(--mg-density)));
+ backdrop-filter:blur(calc(var(--mist-blur)*var(--mg-pane-factor))) saturate(var(--mist-pane-saturation));
+ box-shadow:inset 1px 1px 0 #ffffff8c,inset -1px -1px 0 #ffffff38,inset 0 0 8px #ffffff0d;
+}
+body[data-mist][data-mist-clear] [data-mist-zone=sidebar]::before{
+ backdrop-filter:blur(calc(var(--mist-blur)*var(--mg-side-factor))) saturate(var(--mist-pane-saturation));
+ background-color:rgb(var(--mg-frost-rgb)/calc(.28 * var(--mg-density)));
+}
+body[data-mist][data-mist-clear] [data-mist-zone=reading] [data-slot="conversation.header"]>header{
+ backdrop-filter:blur(calc(var(--mist-blur)*var(--mg-side-factor))) saturate(112%);
+}
+body[data-mist][data-mist-clear] [data-mist-ink=light]{
+ --mg-text-shadow:0 1px 3px #06101ed9,0 0 7px #06101e99;
+ text-shadow:var(--mg-text-shadow);
+}
+body[data-mist][data-mist-clear] [data-mist-ink=dark]{
+ --mg-text-shadow:0 1px 3px #ffffffcb,0 0 7px #ffffff8c;
+ text-shadow:var(--mg-text-shadow);
+}
+body[data-mist][data-mist-clear] :is([data-turn-process],[data-message-bubble],[data-composer-card]){
+ background-color:rgb(var(--mg-frost-rgb)/.26)!important;
+}
+body[data-mist][data-mist-clear] [data-sidebar-drawer] [data-mist-zone=sidebar]::before{background:var(--mg-shine),var(--mg-floating);backdrop-filter:var(--mg-pop)}
+body[data-mist-clear] #mist-media[data-type=web]:not(:empty)::after{background:linear-gradient(rgb(3 15 31/.21),rgb(3 15 31/.21)),rgb(0 7 13/var(--mist-fog))}
+body[data-mist-clear] #mist-media[data-type=web][data-ink=dark]:not(:empty)::after{background:linear-gradient(rgb(248 251 255/.25),rgb(248 251 255/.25)),rgb(0 7 13/var(--mist-fog))}
+/* A fixed, low-contrast ink choice gets a local backing, leaving empty space clear. */
+body[data-mist-clear] [data-mist-guard]{
+ --mg-guard:rgb(var(--mg-frost-rgb)/.62);
+ --mg-text-shadow:none;
+ text-shadow:none;
+}
+body[data-mist-clear] [data-mist-zone=sidebar][data-mist-guard]::before{
+ background-image:linear-gradient(110deg,rgb(var(--mg-frost-rgb)/.66),rgb(var(--mg-frost-rgb)/.46) 66%,rgb(var(--mg-frost-rgb)/.36));
+}
+body[data-mist-clear] [data-mist-guard] :is([class$="_markdown"],[class$="_actions"],[data-chat-flow] [data-clock]){
+ width:fit-content;max-width:100%;background:var(--mg-guard);border-radius:9px;
+ box-shadow:0 0 0 5px var(--mg-guard);backdrop-filter:blur(5px);
+}
+body[data-mist-clear] [data-mist-guard] :is([data-composer-card],[data-turn-process],[data-message-bubble],[data-slot="conversation.header"]>header){
+ background-color:var(--mg-guard)!important;
+}
+body[data-mist][data-mist-clear] [data-mist-ink=dark]:not([data-mist-guard]){--mg-text-shadow:0 1px 3px #ffffff8f,0 0 6px #ffffff59}
+body[data-mist-clear] [data-chat-flow] [class$="_actions"] svg{filter:drop-shadow(0 1px 2px rgb(var(--mg-frost-rgb)/.68))}
+#mist-panel label:has(#clarity:disabled){opacity:.55}
+@media(prefers-contrast:more){
+ body[data-mist-clear] :is([data-mist-zone=sidebar],[data-mist-zone=reading])::before{background-color:rgb(var(--mg-frost-rgb)/.35)}
+}
