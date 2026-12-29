@@ -1,0 +1,66 @@
+/* Liquid Glass • base DOM material. All styles are scoped; foreground stays crisp. */
+.lg-glass {
+  --lg-blur: 28px;
+  --lg-saturation: 170%;
+  --lg-white: 10%;
+  --lg-radius: 36px;
+  --lg-highlight: inset 1px 1px #fff8;
+  --lg-reflection: inset -1px -1px rgb(255 255 255 / 23%);
+  --lg-shadow: 0 10px 26px rgb(4 11 23 / 23%), 0 2px 5px rgb(0 0 0 / 10%);
+  border-radius: var(--lg-radius);
+  background-color: rgb(255 255 255 / var(--lg-white));
+  background-image: var(--lg-overlay, none);
+  box-shadow: var(--lg-highlight), var(--lg-reflection), var(--lg-shadow);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturation));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturation));
+}
+/* The SVG branch includes its own Gaussian blur. Avoid a second blur on the rim. */
+.lg-glass[data-lg-optics="svg"] {
+  backdrop-filter: var(--lg-filter) saturate(var(--lg-saturation));
+}
+.lg-glass[data-lg-rim="off"] {
+  --lg-highlight: inset 0 0 transparent;
+  --lg-reflection: inset 0 0 transparent;
+}
+.lg-glass[data-lg-flat] {
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.lg-glass[data-lg-position] { position: relative; }
+.lg-glass[data-lg-moving] {
+  isolation: isolate;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.lg-motion, .lg-motion > .lg-material, .lg-motion > canvas {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+}
+.lg-motion { z-index: -1; }
+.lg-motion > .lg-material, .lg-motion > canvas { inset: 0; width: 100%; height: 100%; }
+.lg-motion > .lg-material {
+  background-color: rgb(255 255 255 / var(--lg-white));
+  background-image: var(--lg-overlay, none);
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturation));
+  backdrop-filter: var(--lg-live-filter, blur(var(--lg-blur))) saturate(var(--lg-saturation));
+}
+.lg-glass[data-lg-flat] > .lg-motion { display: none; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lg-glass:not([data-lg-flat]) { background: var(--lg-solid, #203846); }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .lg-glass:not([data-lg-flat]) {
+    background: var(--lg-solid, #203846);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    outline: 1px solid currentColor;
+  }
+}

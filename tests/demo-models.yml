@@ -1,0 +1,36 @@
+# Only for the isolated Harness profile. No inference or network service required.
+- insert:
+    - id: llm-pi-ai-mist-demo
+      name: '@deepseek-ai/dsh-llm-pi-ai/provider'
+      config:
+        provider: mist-demo
+        displayName: 雾境本地测试
+        apiKeyEnv: MIST_DEMO_KEY
+        api: openai-completions
+        baseURL: http://127.0.0.1:1/v1
+        models:
+          - id: flash
+            name: DeepSeek-V4.1-Flash
+            reasoningEfforts:
+              'off': null
+              low: low
+              high: high
+              max: max
+          - id: small
+            name: Mini
+            reasoningEfforts:
+              low: low
+              medium: medium
+          - id: basic
+            name: Basic
+            reasoningEfforts: false
+          - id: full
+            name: Reasoner
+            reasoningEfforts:
+              'off': null
+              minimal: minimal
+              low: low
+              medium: medium
+              high: high
+              xhigh: xhigh
+              max: max
