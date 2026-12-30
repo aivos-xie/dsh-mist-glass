@@ -1,4 +1,4 @@
 checks/
-__pycache__/
 node_modules/
-*.tgz
+__pycache__/
+*.py[cod]

@@ -1,0 +1,27 @@
+/* DockKit uses the host Markdown tag fill for active file and terminal tabs.
+   Keep this override inside the strip. Its existing blur serves all tabs. */
+body[data-mist] [data-dockkit-strip] {
+ --dsw-alias-markdown-tag:rgb(var(--mg-rgb)/.36);
+}
+/* Leave enough room for the leading arc inside the clipped pane corner. */
+body[data-mist] [data-dockkit-strip-tabs]:has([data-dockkit-tab]:not([data-dockkit-tab-quiet])) {
+ margin-inline-start:10px;
+}
+body[data-mist][data-mist-contrast] [data-dockkit-strip] {
+ --dsw-alias-markdown-tag:rgb(var(--mg-rgb)/.72);
+}
+body[data-mist] [data-dockkit-strip] [data-dockkit-tab]:not([data-dockkit-tab-quiet]) {
+ border-radius:999px;corner-shape:round;
+}
+body[data-mist] [data-dockkit-strip] [data-dockkit-tab][aria-selected=true]:not([data-dockkit-tab-quiet]) {
+ background:var(--mg-shine),var(--dsw-alias-markdown-tag);
+ color:var(--mg-ink);
+ box-shadow:var(--mg-edge),inset 0 0 0 1px var(--mg-stroke);
+}
+body[data-mist] [data-dockkit-strip] [data-dockkit-tab-close] {
+ border-radius:50%;
+}
+body[data-mist] [data-dockkit-strip] :is([data-dockkit-tab],button):focus-visible {
+ outline:2px solid var(--mg-focus);
+ outline-offset:-2px;
+}

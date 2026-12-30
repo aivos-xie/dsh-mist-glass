@@ -77,15 +77,11 @@ body[data-mist] [data-chat-flow] [class$="_toBottom"] {
  color:var(--mg-ink)!important;background:var(--mg-shine),var(--mg-floating)!important;
  backdrop-filter:var(--mg-mini);box-shadow:var(--mg-edge),var(--mg-lift);
 }
-/* The live composer stays sticky. The small gradient mask on its rear layer
-   softens the last line as it crosses the controls without fogging the editor. */
-body[data-mist] [data-composer-seat]{background:none!important}
-body[data-mist] [data-content-phase="active"] [data-composer-seat]::before{
- content:"";position:absolute;inset:-8px 0 0;z-index:-1;pointer-events:none;
- background:linear-gradient(transparent,rgb(var(--mg-rgb)/.06) 55%,rgb(var(--mg-rgb)/.18));
- backdrop-filter:blur(9px);
- mask-image:linear-gradient(transparent,rgba(0,0,0,.2) 25%,#000 72%);
+/* The sticky seat spans the entire lane. Only the rounded card is glass. */
+body[data-mist] [data-composer-seat]{
+ background:none!important;backdrop-filter:none!important;box-shadow:none!important
 }
+body[data-mist] [data-composer-seat]::before{content:none!important}
 body[data-mist] [data-composer-card]{
  --lg-radius:28px;padding:7px 9px 8px;box-sizing:border-box;
  background:var(--mg-shine),var(--mg-ui)!important;box-shadow:var(--mg-edge),var(--mg-depth)!important;
@@ -115,7 +111,7 @@ body[data-mist] [data-mist-zone=hero]::before{
  mask-image:radial-gradient(ellipse closest-side at 50% 52%,#000 65%,transparent 107%);
 }
 body[data-mist] [data-phase=hero] :is([class*="_headline"],[class*="_titleGroup"]){
- color:var(--mg-ink)!important;text-shadow:0 1px 6px rgb(var(--mg-rgb)/.42),0 2px 22px rgb(var(--mg-rgb)/.5);
+ color:var(--mg-ink)!important;text-shadow:none;
 }
 body[data-mist] [data-phase=hero] [class*="_headline"] :is(span,svg){color:inherit}
 body[data-mist] [data-phase=hero] [class*="_previewBadge"]{background:var(--mg-field);backdrop-filter:var(--mg-mini);color:var(--mg-ink);border:1px solid var(--mg-stroke);border-radius:100px}

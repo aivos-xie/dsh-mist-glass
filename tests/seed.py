@@ -11,7 +11,7 @@ if sample:
     folder = sample.parent.parent
 else:
     cwd=str(Path.home()/'Documents/deepseek-harness/default-workspace')
-    folder=home / ('--'+cwd.replace(':','').replace(chr(92),'-').replace('/','-')+'--')
+    folder=home / '--C-Users-abc-Documents-deepseek-harness-default-workspace--'
     template=[dict(type="session",version=4,cwd=cwd,isSeeded=False,delegationDepth=0,agentPreset="standard")]
     for k,v in (('permission/preset',dict(preset='workspace-write')),('sandbox/mode',dict(mode='workspace-write')),('approval/policy',dict(policy='ask'))):
         template.append(dict(type=k,data=v,seq=len(template)-1))

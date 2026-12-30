@@ -50,7 +50,7 @@ body:not([data-mist]) #mist-open{color:inherit;background:#8297ab30}
 #mist-panel #ink-note{font-size:12px;margin:0 0 10px;color:var(--mg-sub,#e6f4ff)}
 #mist-panel .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 #mist-panel .grid button{position:relative;border-radius:17px;aspect-ratio:1.23;overflow:hidden;background-position:center;background-size:cover;box-shadow:inset 1px 1px #ffffff60,inset -1px -1px #ffffff26}
-#mist-panel .grid button span{position:absolute;inset:auto 0 0;padding:20px 9px 7px;font-size:12px;text-align:left;color:#fff;background:linear-gradient(transparent,#0614229c 44%,#061422c4);text-shadow:0 1px 4px #0005}
+#mist-panel .grid button span{position:absolute;inset:auto 0 0;padding:20px 9px 7px;font-size:12px;font-weight:600;text-align:left;color:#fff;background:linear-gradient(transparent,#0614229c 44%,#061422c4)}
 #mist-panel .tile[aria-pressed=true]{outline:2px solid var(--mg-ink,white);outline-offset:2px}
 #mist-panel .tile[aria-pressed=true]::after{content:"✓";position:absolute;right:7px;top:6px;border-radius:50%;display:grid;place-items:center;color:#0b2435;background:white;width:18px;height:18px;font-size:12px;font-weight:bold}
 #mist-panel .grid .import{display:flex;flex-direction:column;justify-content:center;font-size:12px;background:var(--mg-card,#ffffff14)}
@@ -86,4 +86,14 @@ body:not([data-mist]) #mist-open{color:inherit;background:#8297ab30}
 #mist-panel .grid:has(.tile:nth-child(9):not([hidden])) .import{grid-column:1/-1;aspect-ratio:auto;height:36px;flex-direction:row;gap:6px}
 #mist-panel .grid:has(.tile:nth-child(9):not([hidden])) .import::before{font-size:17px}
 #mist-panel #remove{margin-top:8px;background:transparent;box-shadow:none}
+#mist-panel header{gap:9px}
+#mist-panel header>div{flex:1}
+#mist-panel #mg-peek{
+ display:flex;gap:6px;align-items:center;justify-content:center;flex:none;border-radius:16px;
+ font-size:12px;font-weight:500;min-height:32px;padding:0 11px;background:var(--mg-control,#ffffff18);
+ box-shadow:var(--mg-hairline);touch-action:none;user-select:none;cursor:zoom-in
+}
+#mist-panel #close{flex:none}
+body[data-mist-preview] :is(#mist-panel,[data-shortcut-modal=settings],[class*="_mask"]:has(+ [data-shortcut-modal=settings])),
+body[data-mist-preview] #mist-panel::backdrop{opacity:0!important;transition:none!important}
 

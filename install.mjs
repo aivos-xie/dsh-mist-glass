@@ -23,7 +23,6 @@ const text=f=>read(f,'utf8').replace(/^\uFEFF/,'')
 const hash=(b,alg='sha256',enc='hex')=>createHash(alg).update(b).digest(enc)
 const slash=s=>s.replaceAll('\\','/')
 const payload=['lib/client.js','host.js','cordis.patch.yml','package.json']
-const documents=['README.md','LICENSE','NOTICE-MIT.txt']
 const locks=['pnpm-lock.yaml','node_modules/.pnpm/lock.yaml']
 const modules='node_modules/.modules.yaml',manifest='package.json'
 const allowed=new Set([...payload.map(f=>installed+f),...locks,modules,manifest])
@@ -91,10 +90,7 @@ function upgrade(){
   // already resolved the path correctly. The working directory is Unicode-safe.
   const tar=(...a)=>execFileSync('tar',a,{cwd:root,maxBuffer:12*1024*1024,windowsHide:true})
   const list=tar('-tf',file).toString().trim().split(/\r?\n/).sort()
-  assert.deepEqual(list,[...payload,...documents].map(f=>'package/'+f).sort(),'Unexpected archive contents')
-  for(const f of documents){
-    assert(tar('-xOf',file,'package/'+f).equals(read(path.join(root,f))),'Rebuild the archive first: '+f)
-  }
+  assert.deepEqual(list,payload.map(f=>'package/'+f).sort(),'Unexpected archive contents')
   for(const f of payload){
     const content=tar('-xOf',file,'package/'+f)
     assert(content.equals(read(path.join(root,f))),'Rebuild the archive first: '+f)
@@ -105,7 +101,7 @@ function upgrade(){
   assert.equal(current.name,id)
   assert(app.dsh.profile.bundles.includes(id),'Use Harness to enable the theme first.')
   assert(/^file:.*\/dsh-mist-glass\/dsh-mist-glass-\d+\.\d+\.\d+\.tgz$/.test(app.dependencies[id]),'Use the .tgz to install the theme first.')
-  assert(['1.0.0','2.0.0','3.0.0','3.1.0','3.2.0','3.2.1','3.3.0','3.3.1',meta.version].includes(current.version),'Unrecognized current version')
+  assert(['1.0.0','2.0.0','3.0.0','3.1.0','3.2.0','3.2.1','3.3.0','3.3.1','3.4.0','3.5.0','3.6.0','3.6.1','3.6.2','3.7.0','3.8.0','3.8.1','3.8.2','3.8.3','3.8.4',meta.version].includes(current.version),'Unrecognized current version')
   archive=read(source)
   archivePath=path.join(bundle,file)
   const spec='file:'+slash(archivePath)

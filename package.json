@@ -1,55 +1,16 @@
 {
-  "name": "dsh-mist-glass",
-  "version": "3.4.0",
-  "description": "雾境 · 液态玻璃、推理等级滑杆、自适应字色与本地壁纸",
-  "type": "module",
-  "main": "./host.js",
-  "exports": {
-    ".": "./host.js",
-    "./client": "./lib/client.js",
-    "./package.json": "./package.json",
-    "./cordis.patch.yml": "./cordis.patch.yml"
-  },
-  "engines": {
-    "dsh": ">=0.3.0-rc.2 <0.4.0 || >=0.4.0-rc.1 <0.5.0"
-  },
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    },
-    "client": {
-      "platform": "web",
-      "inject": [
-        "@deepseek-ai/dsh-client-ui-theme"
-      ],
-      "immediately": true
-    }
-  },
-  "author": "aivos-xie",
-  "license": "MIT",
-  "homepage": "https://github.com/aivos-xie/dsh-mist-glass#readme",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/aivos-xie/dsh-mist-glass.git"
-  },
-  "files": [
-    "host.js",
-    "lib/client.js",
-    "cordis.patch.yml",
-    "NOTICE-MIT.txt"
-  ],
-  "keywords": [
-    "dsh",
-    "dsh-plugin",
-    "deepseek-harness",
-    "theme",
-    "liquid-glass",
-    "wallpaper-engine",
-    "玻璃",
-    "壁纸"
-  ],
-  "scripts": {
-    "build": "node build.mjs",
-    "check": "node --check host.js && node --check lib/client.js"
-  }
+"name":"dsh-mist-glass",
+"version":"3.8.5",
+"description":"雾境 · 随壁纸自动配色的 DeepSeek Harness 液态玻璃主题",
+"type":"module",
+"main":"./host.js",
+"exports":{".":"./host.js","./client":"./lib/client.js","./package.json":"./package.json","./cordis.patch.yml":"./cordis.patch.yml"},
+"engines":{"dsh":">=0.3.0-rc.2 <0.4.0 || >=0.4.0-rc.1 <0.5.0"},
+"dsh":{"bundle":{"patch":"./cordis.patch.yml"},"client":{"platform":"web","inject":["@deepseek-ai/dsh-client-ui-theme"],"immediately":true}},
+"author":"aivos-xie",
+"license":"MIT",
+"homepage":"https://github.com/aivos-xie/dsh-mist-glass#readme",
+"repository":{"type":"git","url":"git+https://github.com/aivos-xie/dsh-mist-glass.git"},
+"keywords":["dsh","dsh-plugin","deepseek-harness","theme","liquid-glass","wallpaper-engine","scene","玻璃","壁纸"],
+"scripts":{"build":"node build.mjs","check":"node --check host.js && node --check lib/client.js"}
 }

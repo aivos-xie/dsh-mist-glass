@@ -1,6 +1,85 @@
 # 雾境 · DeepSeek Harness 液态玻璃主题
 
-当前版本为 **3.4.0**。插件为 Harness 的会话、侧栏、设置页和弹出菜单添加可调液态玻璃材质，并提供本地壁纸与自动字色。
+[![在线预览](docs/assets/screenshots/preview-sea.webp)](https://aivos-xie.github.io/dsh-mist-glass/)
+
+**在线预览网站**：<https://aivos-xie.github.io/dsh-mist-glass/>。可以在复刻的 DeepSeek Harness 界面里实时切换壁纸、字色、文字强调、玻璃参数和全屏预览。
+
+**3.8.5** 修复主题市场顶部与搜索栏被整块涂黑的问题，按 `dsh-market` 的稳定主题接口提供吸顶玻璃层；全屏主题浏览保持壁纸透出，不再发黑。补齐插件市场使用的状态、按钮、警示与 Toast 设计令牌，并新增在线预览网站和市场展示图。
+
+**3.8.4** 修复桌面端市场把应用自带的 `@deepseek-ai/*` 插件误列为可更新项的问题：过滤托管插件的更新状态与旧待更新队列，并对残留更新请求安全跳过，不再出现「这个插件由桌面端自己管理，市场不能移除它」。同时把市场操作错误提示改为玻璃语义提示条，保留社区插件、未安装插件、缺失条目和失败状态的适配。
+
+**3.8.3** 修复插件市场卡片与发现页的玻璃层冲突，补充已安装、未安装、缺失和失败状态的适配，并覆盖 Purge、Qwen Studio（含 H3 视频页）与 DS Bot 的更多页面。插件自身的交互、状态颜色和可访问性属性保持不变。没有安装对应插件时，市场入口仍按市场组件的稳定挂载点呈现兼容样式。补充官方 Discover 编译 CSS 回归和市场弹窗入口测试。
+
+**3.8.1** 在「文字配色」里新增「彩色字体」。按 `Alt+Shift+G` 或打开「设置 → 雾境」，在「壁纸」里选背景，在「玻璃」里选「彩色字体」。切换壁纸时，整页文字会一起换色。按住右上角「按住预览」可临时查看会话，松开回到原来的设置位置。键盘聚焦此按钮后也可以按住空格或回车。
+
+「玻璃 → 文字强调」默认选择「醒目」，正文与输入区在 Harness 当前字号基础上增加 1 像素，字重为 500。「加粗」增加 2 像素，字重为 600。「标准」保留原本的正文字号与字重。表格正文随对应档位调整，代码和公式保持常规字重。三档都取消主题额外的文字光晕和图标投影。该设置对所有壁纸生效。
+
+窗口两侧的常驻玻璃底板已移除，菜单与窗口按钮保留原位。输入框只在自身圆角范围内折射，外层不再模糊整行。连续拖动压暗、通透度等滑杆时，先预览相关区域的效果，松手或停顿约 110 毫秒后再计算整页配色。静态壁纸复用已经缩小的可见区域，滚动和编辑不会触发重新取色。
+
+## 透明胶囊和插件页面
+
+设置侧栏的玻璃会跟随鼠标，划过多行时沿移动方向轻微拉伸，移开后回到当前页面。圆点标记正在使用的页面，经过其他行不会切换设置。按上下方向键可以切换页面。开启系统的「减少动态效果」后，胶囊直接定位到选中项。关闭「边缘折射」时保留轻微模糊和边缘高光。对话与轨迹标签共用同一套材质。
+
+右侧文件和终端的选中标签会跟随文字配色。雾境还为插件市场、发现页、Purge、Qwen Studio 和 DS Bot 的部分界面提供样式。只有对应界面存在时才生效，不会安装或启用其他插件。
+
+## 让整页文字跟随壁纸
+
+第一次使用可保留「随壁纸」和「自动」。切换背景时，雾境根据整幅可见画面的主要色相和亮度，为会话、侧栏、编辑框、标题及菜单一起选择色系和深浅。正文、次要说明、辅助文字、标注和弱提示分五级，链接单独调色。代码语法、错误提示和模型档位保留各自的语义颜色。
+
+| 想要的效果 | 在「玻璃」中的操作 |
+| --- | --- |
+| 自动选色，字色柔和 | 选「随壁纸」，字色明暗选「自动」。这是默认设置。 |
+| 自动选色，字色更鲜明 | 点「随壁纸」旁的「彩色字体」。正文、辅助文字和链接会从当前背景取色。换壁纸后仍保留这个选项。 |
+| 从壁纸上指定颜色 | 选「彩色字体」或「随壁纸」，展开「取色点」，点选一处。方向键每次移动 5%，按住 Shift 微调 1%。色相取自选点附近，明暗仍按全图判断。点「全图取色」可恢复。 |
+| 喜欢一种颜色，但希望自动适应深浅 | 可在 14 个色系中任选一个，字色明暗保留「自动」。新增碧湾、青柠、橘光、靛蓝、紫棠和绯红。 |
+| 只给某一张壁纸设色 | 先打开「仅此壁纸」，再选文字配色、深浅、采样精度、保护范围或取色点。切回这张壁纸时会恢复。关闭「仅此壁纸」会删除该项单独设置。 |
+| 指定一对颜色 | 点「深色字」和「浅色字」旁的颜色圆点。自动明暗会按背景选用其中一个，并视需要调整亮度。 |
+| 固定正文的准确色值 | 选择自定义色，同时锁定深色字或浅色字。增强对比度会优先调整可读性。 |
+| 按动态壁纸的某一帧配色 | 在「壁纸」里点「重新取色」。视频和 Scene 可以暂停后取色，Web 需要在运行时取色。 |
+
+「彩色字体」和「随壁纸」是并列选项。锁定深色字或浅色字后仍会跟随背景色相。增强对比度会暂时优先保证可读性。配色和对比度参数集中在 [src/model.json](src/model.json)，构建时嵌入客户端，离线即可使用。
+
+「采样精度」可选轻量、均衡（默认）或精细，旁边会显示当前采样点数。「保护范围」设置阅读区和侧栏希望达到文字对比度要求的采样点比例，默认 95%。觉得壁纸偏暗时可以试试 85%，亮部会保留更多细节，部分位置的文字对比度也会下降。调到 0% 会关闭这些区域的局部保护和视频转场保护。此比例是调节目标，实际效果受背景和通透度影响。
+
+图片按可见裁切区域取色。动态背景先显示预览，画面就绪后取一次代表帧。取不到可用画面时保留预览图或原有配色。雾境根据六种文字颜色中对比度最低的一种，在已有玻璃面板内平滑校正局部明暗。自动模式还会单独判断标题栏两端的背景，保持按钮清晰。不切分文字，不绘制字底块，也不读取会话内容或桌面截图。
+
+视频播放期间，每隔约 300 毫秒检查一次缩至 32 × 20 的视频画面。遇到强烈明暗切换或局部长时间难以辨认时，暂时加强面板底色，恢复后撤回。文字颜色保持稳定。暂停、窗口不可见、增强对比度或通透度 100% 时停止读取视频帧。此项保护仅用于视频，Web 和 Scene 仍采用代表帧配色。
+
+默认面板通透度为 88%，背景压暗为 10%，模糊半径为 28 px，色彩饱和度为 170%，白色透光为 10%。通透度调高可看清壁纸，调低可增强磨砂。普通模式下，100% 通透会撤去阅读区和侧栏的局部保护。遇到明暗跨度特别大的背景，建议降低通透度或开启「增强对比度」。系统要求更高对比度时会暂时接管该设置。开启系统强制颜色或减少透明效果时，雾境让出界面样式。
+
+## 选择和管理壁纸
+
+| 来源 | 操作与限制 |
+| --- | --- |
+| 本机 Wallpaper Engine | 展开「Wallpaper Engine」后扫描 Steam 库中的创意工坊、个人项目和默认项目。可按类型筛选和多关键词搜索，按 Esc 可先清空关键词。新增项目后点「刷新」。本机库直接读取原文件。 |
+| 图片 | 点「＋ 图片 / 视频」，选择不超过 32 MiB 的 JPG、PNG、WebP、BMP 或 AVIF。按比例缩放到长边最多 3200 像素，转为 WebP 保存在本机。 |
+| 视频 | 选择 MP4、M4V、WebM 或 OGV 文件。兼容性取决于当前 Harness 的视频解码器。视频静音循环，支持暂停和继续。 |
+| 项目目录 | 选择直接含有 `project.json` 的单个 WE 目录。支持未打包的 Web、Scene 目录或场景包，以及视频和图片项目。 |
+| 精选壁纸 | 深海、流沙、晴川、青岚、冰绡、绯缎、暮霞和潮汐均可离线使用。切回精选壁纸时会停止动态播放器。 |
+
+直接上传的图片和手动导入的视频或 WE 项目各保留一份，存放在本机 IndexedDB。再次导入同一栏位会替换原内容并清除旧文件的单独配色。「移除导入」和「移除本地图片」只清理插件保存的副本。手动导入的 Web 或 Scene 最多保留 10,000 个资源，合计不超过 1 GiB。Web 的入口和单个样式表上限各为 8 MiB。大项目优先用本机库，避免额外占用存储空间。
+
+「恢复默认」会重置主题、通用配色和所有壁纸的单独配色，保留已导入文件。主题偏好同时写入本机浏览器缓存和 IndexedDB，重启时采用较新的有效记录。升级时沿用已有选择和锁定的字色。旧版本仅保存预览的手动 Scene 项目需要重新导入一次。
+
+## 实时渲染与兼容范围
+
+- **Scene** 用 WebWallGL 加载 `scene.json` 或 `scene.pkg`，首帧就绪后切入。可选 15、30、60 帧上限，默认 30 帧。实际帧率受场景和设备影响。关闭「隔离运行场景脚本」会重载该场景并停用 SceneScript。
+- **Web** 支持本地 HTML、脚本、样式、图片、字体、基本项目属性及相对路径的资源请求。等窗口具有实际宽高后再启动项目，以免旧版粒子和频谱在 0 × 0 的画布上初始化。Perfect Wallpaper 支持本地背景、粒子、时钟和模拟频谱。在线天气、系统媒体、原生插件及需要任意动态脚本的功能受限。Customizable Module Visualizer 的默认图层全关时会启用一层频谱。
+- **交互** 「壁纸跟随鼠标」默认关闭。启用后，仅向当前 Web 或 Scene 传递窗口内的相对坐标，不传递按键和会话内容。部分背景主要响应鼠标，例如 CORSAIR Collection。Web 频谱使用合成的数值变化，Scene 音频缓冲为静音，不采集麦克风或系统声音。
+- **暂停与恢复** 窗口不可见时自动暂停，恢复后尊重手动暂停状态。视频和 Scene 保留当前画面。Web 暂停时卸载页面，显示可用的静态背景，继续时重新载入。刷新本机库时，未变化的当前项目继续沿用原播放器和配色。
+- **本机库重连** Harness 重新启动本机壁纸服务后，如果原地址失效，雾境会自动刷新一次目录。地址更新后重新加载当前项目。切换到其他壁纸后，旧请求不会抢回选择。
+- **限制** 只运行自己信任的项目。Web 和 Scene 在独立的脚本沙箱中运行，本机资源由回环服务按项目提供。Scene 脚本使用隔离模式，部分动态建层、跨图层动画、视频纹理、材质和原生插件效果可能与 Wallpaper Engine 不同。无法渲染时保留预览图或静态背景，可点「重新加载」。独立应用程序壁纸不受支持。
+
+### 悬浮输入框
+
+在「玻璃」中单独调节输入框通透度、输入框磨砂和悬浮阴影，默认分别为 92%、3 px 和 45%。磨砂设为 0 px 可看清背景细节，阴影设为 0% 可去掉外部投影，保留边缘高光和键盘焦点提示。增强对比度开启时，输入框底色会加深，关闭后恢复原通透度。输入框外整栏保持透明。
+
+## 鸣谢与开源许可
+
+- 感谢 [elysia395 与 dsh-wallpaper-engine 贡献者](https://github.com/elysia395/dsh-wallpaper-engine/graphs/contributors)。本机项目发现、视频分段直读、Web 沙箱、项目导入、Scene 集成方式和五级文字角色参考了 [dsh-wallpaper-engine](https://github.com/elysia395/dsh-wallpaper-engine)。[MIT 许可及原始版权声明](NOTICE-MIT.txt)保留在宿主和客户端中。
+- 场景渲染采用 [oneincase / WebWallGL 3.5.1](https://github.com/oneincase/webwallgl/tree/faf6a29b4b2cbdb5d95b03ff13e225314f426806)，包括 AMD FidelityFX 的相关部分。[MIT 许可](vendor/webwallgl/LICENSE)和[组件说明](vendor/webwallgl/NOTICE.txt)随客户端提供。[构建适配](scene-engine.mjs)在核对上游文件摘要后，补充隔离脚本的属性、向量、插值、颜色转换、播放状态与音频缓冲支持，保留原始分发文件。
+- WebWallGL 内含 [Vanilagy 与贡献者的 Mediabunny 1.56.0 源码对应版本](https://github.com/Vanilagy/mediabunny/tree/533c857a313b15f98af24ad916eeda27204c38ce)。该部分沿用 [Mozilla Public License 2.0](vendor/webwallgl/MPL-2.0.txt)，未改动其源码。许可全文、源码地址与版权声明均随客户端提供。
+- 本机 WE 项目和用户导入的资源不随插件打包。
 
 ## 调节思考强度
 
@@ -14,72 +93,67 @@
 
 滑杆由雾境内置，通过 Harness 的模型菜单插槽和当前会话的模型目录读写档位。交互思路参考 [Microqian2th 的 dsh-codex-effort-slider](https://github.com/Microqian2th/dsh-codex-effort-slider)，无需额外安装。检测到该独立插件已经接管推理等级行时，雾境让出滑杆位置。
 
-## 功能
+## 构建与升级
 
-- 内置深海、流沙、晴川、青岚、冰绡、绯缎、暮霞和潮汐八张壁纸，也可导入本地图片。
-- 在 Harness 的「设置 → 雾境」中调整主题。主题面板和导航项支持悬停反馈，`Alt+Shift+G` 可快速打开面板。
-- 自动模式按壁纸在不同界面区域的明暗分别选择深色或浅色文字。也可锁定文字色，并打开增强对比度。
-- 调整背景压暗、模糊半径、饱和度、白色透光、折射边缘、折射位移和色散程度。
-- 单独启用或停用边缘折射、玻璃菜单和整个主题。设置保存在本机浏览器存储中。
-- 可导入 32 MB 以内的 JPG、PNG、WebP、AVIF 或 BMP 图片。插件会转换为 WebP 并保存在本机 IndexedDB 中。
-- 模型菜单沿用 Harness 的定位和滚动，修复旧版推理等级列表显示到窗口外的问题。
-
-## 安装
-
-下载仓库中的 `dsh-mist-glass-3.4.0.tgz`，使用 Harness 的本地插件安装功能加载并启用。也可以在项目根目录运行 `npm pack --ignore-scripts` 生成安装包。
-
-之前安装过 Glass UI 的用户请先在 Harness 插件管理中停用并卸载 `@dsh-desktop/glass-ui`，再安装 `dsh-mist-glass`，重启 Harness。
-
-3.4.0 支持面板通透度、视频壁纸、本地 Wallpaper Engine 项目浏览，以及未打包 Web 项目的导入。Wallpaper Engine 的 Scene 项目显示静态预览。
-
-## 构建
-
-在项目根目录运行：
+在项目根目录运行以下命令生成 `dsh-mist-glass-3.8.5.tgz` 并检查压缩包。
 
 ```powershell
 node build.mjs
+node --check lib/client.js
+node --check host.js
 npm pack --ignore-scripts
+node tests/notice.mjs
 ```
 
-打包文件为 `dsh-mist-glass-3.4.0.tgz`。
-
-## 升级已有安装
-
-`install.mjs` 用于升级已安装并启用的雾境插件。先在项目根目录预演：
+已有并启用的本地雾境插件可用安装器升级。第一次安装请用 Harness 的本地插件安装流程加载打包生成的 `.tgz`，并启用 `dsh-mist-glass`。
 
 ```powershell
 node install.mjs --dry-run
-```
-
-确认输出中的 Harness 配置目录和待更新文件无误后，执行：
-
-```powershell
 node install.mjs
 ```
 
-安装器会把原文件备份到 Harness 的 `.dsh/dsh-mist-glass/before-时间戳` 目录，并校验替换后的文件。升级后重启 Harness 才会加载新版本。若需回滚，将命令中的备份名替换为实际目录名：
+安装器把改动前的文件保存在 `~/.dsh/dsh-mist-glass/before-时间戳`，并校验替换结果。完全退出并重新启动 Harness 后加载新版。需要回退时，使用安装器输出的实际备份名。若发现升级后文件已被修改，安装器会停止覆盖。
 
 ```powershell
+node install.mjs --restore before-时间戳 --dry-run
 node install.mjs --restore before-时间戳
 ```
 
-此安装器不负责首次安装。首次安装请使用 Harness 已有的本地插件安装流程加载打包生成的 `.tgz`，并启用 `dsh-mist-glass`。
-
 ## 验证
 
-浏览器回归测试需要 Python、Playwright、Pillow、NumPy 和 Chromium，测试使用项目内的隔离页面：
+先完成构建与打包。浏览器测试需要 Python、Playwright Chromium、Pillow、NumPy 和 ffmpeg。升级演练还需旧版安装包。
 
 ```powershell
 python tests/browser.py
+python tests/card.py
+python tests/capsule.py
+python tests/file-tabs.py
+python tests/plugin-surfaces.py
+python tests/market-compat.py
+python tests/preview-site.py
+python tests/discover.py
+python tests/discover.py --installed
 python tests/effort.py
 python tests/surfaces.py
+python tests/ink.py
+python tests/colour-mode.py
+python tests/colour-vivid.py
+python tests/sampling.py
+python tests/colour-perf.py
+python tests/ink-coverage.py
+python tests/video-guard.py
+python tests/video-guard.py --colorful
+python tests/ink-perf.py
+python tests/interaction-perf.py
+python tests/preferences.py
+python tests/library.py
+python tests/library-recovery.py
+python tests/scene.py
+node tests/library-host.mjs
 python optics.py
-node tests/upgrade.mjs
+node tests/upgrade.mjs 3.7.0
 ```
 
-本机还可以用 `./test-app.ps1 -Effort` 启动带离线模型目录的隔离 Harness。待示例会话加载后运行下列命令，验证原生列表、不同档位数量、拖动、取消、切换模型和重新加载后的选择。该脚本使用项目中已有的示例工作区和会话，测试服务指向本机回环地址，不发起推理请求。
+上述测试覆盖玻璃边缘、菜单、推理滑杆、透明和磨砂两种模式、字形一致性、复制、长会话滚动、配色记忆、视频循环、Web 资源、Scene 目录与场景包、暂停、异常回退及升级还原。本机库测试只读访问 Steam 项目，缺少相应类型时会跳过对应媒体检查。
 
-```powershell
-python check.py "exec(open('tests/effort-app.py',encoding='utf8').read())"
-```
-
+`tests/wallpaper-app.py` 另用于带有示例会话和本地 WE 库的隔离 Harness 实例。脚本默认连接测试端口 49764，会重置测试配置并清空测试导入，请勿将该端口指向日常使用的实例。可用 `--port` 和 `--output` 指定测试端口和报告目录。`--media-readback` 直接比较视频帧及 Scene 渲染帧，Web 仍比较窗口截图。`--scene-readback` 仅检查 Scene。加 `--only` 和从 0 开始的项目序号可单独复查指定项目。帧间差异用于确认画面发生变化，无法据此推断实际帧率。

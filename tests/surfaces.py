@@ -42,6 +42,10 @@ def main():
         p=b.new_page(viewport=dict(width=1000,height=680),reduced_motion='reduce')
         p.set_default_timeout(5000)
         load(p)
+        # These probes compare ONE zone colour with every empty pixel. Exercise
+        # the original frosted preset here. tests/ink.py checks the clear preset.
+        p.evaluate("()=>{let x=document.querySelector('#clarity');x.value='0';x.dispatchEvent(new Event('input'))}")
+        p.wait_for_timeout(120)
         surfaces(p)
         for i,name in enumerate(['sea','sand','sky','mint','blue','pink','sunset','teal','black','white','split','inverse','gray','gradient','stripe']):
             if i<8:
@@ -53,6 +57,10 @@ def main():
             result.update(probe(p,dict(nav=('[data-shortcut-modal=settings] nav','ink'),description=('.x_card','sub'),selector=('.x_selector','ink'))))
             p.evaluate("""()=>{document.querySelector('[data-shortcut-modal=settings]').hidden=true;document.querySelector('[data-phase=active]').dataset.phase='hero'}""")
             result.update(probe(p,dict(title=('.x_headline','ink'),home=('[data-composer-card]','sub'))))
+            if name=='stripe':
+                for precision in (0,2):
+                    p.locator(f'[data-precision="{precision}"]').evaluate('e=>e.click()')
+                    result['title-'+str(precision)]=probe(p,dict(title=('.x_headline','ink')))['title']
             p.evaluate("document.querySelector('[data-phase=hero]').dataset.phase='active'")
             summary[name]=result
             print(name,result,flush=True)

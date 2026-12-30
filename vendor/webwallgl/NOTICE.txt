@@ -1,0 +1,14 @@
+WebWallGL 3.5.1 · MIT
+https://github.com/oneincase/webwallgl/tree/faf6a29b4b2cbdb5d95b03ff13e225314f426806
+Includes AMD FidelityFX components. The shipped version adapts isolated
+SceneScript property, vector, math, colour, playback event, audio buffer
+and optional layer handling at build time. See scene-engine.mjs for changes.
+The original distribution is available from https://www.npmjs.com/package/webwallgl/v/3.5.1
+
+Mediabunny 1.56.0 · Mozilla Public License 2.0
+Copyright (c) 2026-present, Vanilagy and contributors
+Included in the WebWallGL browser bundle. The Mediabunny sources are unchanged.
+Source code under the MPL is available at
+https://github.com/Vanilagy/mediabunny/tree/533c857a313b15f98af24ad916eeda27204c38ce
+https://registry.npmjs.org/mediabunny/-/mediabunny-1.56.0.tgz
+The MPL applies to the covered files. See the license texts below.

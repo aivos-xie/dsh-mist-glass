@@ -1,0 +1,308 @@
+{
+  "families": [
+    {
+      "id": "sky",
+      "name": "晴蓝",
+      "hue": 215,
+      "dark": "#07336d",
+      "light": "#b6e3ff"
+    },
+    {
+      "id": "aqua",
+      "name": "湖青",
+      "hue": 181,
+      "dark": "#00454d",
+      "light": "#98f5f1"
+    },
+    {
+      "id": "jade",
+      "name": "松绿",
+      "hue": 142,
+      "dark": "#0b432e",
+      "light": "#aef7cc"
+    },
+    {
+      "id": "gold",
+      "name": "琥珀",
+      "hue": 43,
+      "dark": "#5e3605",
+      "light": "#ffe4a5"
+    },
+    {
+      "id": "peach",
+      "name": "珊瑚",
+      "hue": 12,
+      "dark": "#712522",
+      "light": "#ffceb8"
+    },
+    {
+      "id": "rose",
+      "name": "蔷薇",
+      "hue": 336,
+      "dark": "#70163f",
+      "light": "#ffc9e1"
+    },
+    {
+      "id": "iris",
+      "name": "藤紫",
+      "hue": 270,
+      "dark": "#462078",
+      "light": "#e2ceff"
+    },
+    {
+      "id": "slate",
+      "name": "月白",
+      "hue": null,
+      "dark": "#101f32",
+      "light": "#eff6ff"
+    }
+  ],
+  "extraFamilies": [
+    {
+      "id": "lagoon",
+      "name": "碧湾",
+      "hue": 165,
+      "dark": "#004438",
+      "light": "#95f5dd"
+    },
+    {
+      "id": "lime",
+      "name": "青柠",
+      "hue": 95,
+      "dark": "#294605",
+      "light": "#cff7b2"
+    },
+    {
+      "id": "amber",
+      "name": "橘光",
+      "hue": 28,
+      "dark": "#683307",
+      "light": "#ffdab7"
+    },
+    {
+      "id": "indigo",
+      "name": "靛蓝",
+      "hue": 240,
+      "dark": "#242469",
+      "light": "#d0d0ff"
+    },
+    {
+      "id": "plum",
+      "name": "紫棠",
+      "hue": 303,
+      "dark": "#60175d",
+      "light": "#fac9f8"
+    },
+    {
+      "id": "ruby",
+      "name": "绯红",
+      "hue": 354,
+      "dark": "#701022",
+      "light": "#ffc8cd"
+    }
+  ],
+  "analysis": {
+    "alphaMin": 13,
+    "hueBins": 36,
+    "levels": 256,
+    "minChroma": 8,
+    "minValue": 26,
+    "fullVote": 120,
+    "energy": 9,
+    "fallbackHue": 202,
+    "near": 0.8,
+    "far": 0.4,
+    "low": 0.12,
+    "center": 0.5,
+    "high": 0.88,
+    "crossover": 0.23,
+    "meanWeight": 0.75
+  },
+  "contrast": {
+    "offset": 0.05,
+    "readable": 4.5,
+    "quantile": 0.1,
+    "target": 5.2,
+    "steps": 8,
+    "pivot": 0.18,
+    "lightFloor": 0.14,
+    "darkReduction": 0.56,
+    "tail": 0.42,
+    "fallbackTail": 0.28,
+    "wide": 0.36,
+    "wideLimit": 0.56,
+    "colorfulLimit": 0.8,
+    "limit": 0.88,
+    "enhancedMin": 0.86,
+    "mixedLight": 0.16,
+    "mixedDark": 0.2,
+    "standardTarget": 5.4,
+    "mixedTarget": 6,
+    "minimum": 0.17,
+    "mixedMinimum": 0.52
+  },
+  "split": {
+    "other": 2.5,
+    "transition": 0.05,
+    "guardGap": 20.25,
+    "fadeGain": 3,
+    "steps": 10
+  },
+  "roles": {
+    "light": {
+      "pole": [
+        255,
+        255,
+        255
+      ],
+      "fade": [
+        94,
+        119,
+        147
+      ],
+      "link": [
+        79,
+        179,
+        241
+      ]
+    },
+    "dark": {
+      "pole": [
+        0,
+        4,
+        14
+      ],
+      "fade": [
+        130,
+        147,
+        162
+      ],
+      "link": [
+        0,
+        70,
+        141
+      ]
+    },
+    "secondary": 0.075,
+    "caption": 0.105,
+    "tertiary": 0.125,
+    "dimmed": 0.155,
+    "linkMix": 0.24
+  },
+  "colorful": {
+    "harmonies": [
+      [
+        0,
+        1
+      ],
+      [
+        -30,
+        0.95
+      ],
+      [
+        30,
+        0.95
+      ],
+      [
+        180,
+        0.9
+      ]
+    ],
+    "continuousHue": 1,
+    "roleHueOffsets": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      12
+    ],
+    "saturation": {
+      "primary": 0.9,
+      "secondary": 0.66,
+      "caption": 0.55,
+      "tertiary": 0.44,
+      "dimmed": 0.32,
+      "link": 0.94
+    },
+    "adjustments": [
+      0,
+      -0.03,
+      0.03,
+      -0.06,
+      0.06,
+      -0.09,
+      0.09
+    ],
+    "lightnessSteps": 510,
+    "lightnessPhases": [
+      0,
+      0.5
+    ],
+    "hueTolerance": 15,
+    "weights": {
+      "hue": 0.55,
+      "saturation": 0.25,
+      "gradient": 0.2
+    }
+  },
+  "panel": {
+    "cols": 180,
+    "rows": 132,
+    "maskCols": 120,
+    "maskRows": 92,
+    "sampleScales": [0.5333333333333333, 1, 1.6],
+    "captionWidth": 138,
+    "captionHeight": 40,
+    "dark": {
+      "rgb": [
+        4,
+        13,
+        24
+      ],
+      "normal": 0.08,
+      "enhanced": 0.041
+    },
+    "light": {
+      "rgb": [
+        251,
+        253,
+        255
+      ],
+      "normal": 0.48,
+      "enhanced": 0.67
+    },
+    "luma": [
+      0.213,
+      0.715,
+      0.072
+    ],
+    "saturation": 1.24,
+    "steps": 6,
+    "radius": 1,
+    "peak": 0.76,
+    "mean": 0.24,
+    "clearPivot": 0.88,
+    "headroom": 4.92
+  },
+  "fallback": {
+    "severe": 0.65,
+    "maxAlpha": 0.52,
+    "splitCap": 0.2,
+    "splitLow": 0.015,
+    "splitHigh": 0.72,
+    "softCap": 0.25
+  },
+  "video": {
+    "probeMs": 300,
+    "cutAlpha": 0.62,
+    "holdMs": 300,
+    "crashCoverage": 0.35,
+    "releaseCoverage": 0.9,
+    "releaseMs": 250,
+    "dropCoverage": 0.25,
+    "dropCeiling": 0.65,
+    "localCrashCoverage": 0.35,
+    "sustainedMs": 600
+  }
+}

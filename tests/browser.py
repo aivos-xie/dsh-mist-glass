@@ -64,7 +64,7 @@ def contrast(bg,fg):
 def load(p):
     p.route('https://mist.invalid/**',lambda r:r.fulfill(body=FIXTURE,content_type='text/html'))
     p.goto('https://mist.invalid/')
-    p.add_script_tag(path=str(ROOT/'lib/client.js'))
+    p.add_script_tag(path=str(ROOT/'pkg/lib/client.js'))
     p.wait_for_selector('[data-mist-zone=reading]')
     p.wait_for_timeout(250)
 def input_picture(p,name):
@@ -129,13 +129,20 @@ def settings_and_effort(p):
     entry.wait_for(state='attached')
     p.evaluate("Promise.all(testSettings.getAnimations().map(a=>a.finished))")
     entry.hover()
-    p.wait_for_function("""()=>getComputedStyle(document.querySelector('[data-mist-settings-entry]')).outlineColor!=="rgba(0, 0, 0, 0)" """)
+    p.wait_for_function("""()=>{
+      const row=document.querySelector('[data-mist-settings-entry]'),lens=row.parentNode.querySelector('[data-mist-capsule][data-near]')
+      if(!lens)return false
+      const a=lens.getBoundingClientRect(),b=row.getBoundingClientRect()
+      return Math.abs(a.top+a.height/2-b.top-b.height/2)<1
+    }""")
     entry.click()
     assert p.locator('#mist-panel.mist-embedded[open]').count()==1
     assert p.locator('.native-settings-page').evaluate('e=>getComputedStyle(e).display')=='none'
     assert entry.get_attribute('aria-current')=='true'
     p.locator('#mist-panel [data-tab=glass]').click()
     p.locator('#mist-panel #saturation').evaluate('(e)=>{e.value=190;e.dispatchEvent(new Event("input",{bubbles:true}))}')
+    assert p.locator('[data-composer-card]').evaluate("e=>getComputedStyle(e).getPropertyValue('--mist-saturation')")=='190%'
+    p.locator('#mist-panel #saturation').dispatch_event('change')
     assert p.evaluate('document.body.style.getPropertyValue("--mist-saturation")')=='190%'
     p.locator('#mist-panel #close').click()
     assert not p.locator('#mist-panel[open]').count()
@@ -188,6 +195,27 @@ def interact(p):
     panel.locator('[data-tab=glass]').click()
     panel.locator('#reset').click()
     p.wait_for_timeout(400)
+    peek=panel.locator('#mg-peek')
+    peek.hover()
+    p.mouse.down()
+    try:
+        assert p.locator('body[data-mist-preview]').count()
+        assert panel.evaluate("e=>getComputedStyle(e).opacity")=='0'
+        p.mouse.move(40,40)
+    finally:
+        p.mouse.up()
+    assert not p.locator('body[data-mist-preview]').count()
+    peek.focus()
+    p.keyboard.down('Space')
+    assert p.locator('body[data-mist-preview]').count()
+    p.keyboard.up('Space')
+    assert not p.locator('body[data-mist-preview]').count()
+    p.emulate_media(contrast='more')
+    p.wait_for_selector('body[data-mist-contrast]:not([data-mist-clear])',state='attached')
+    assert panel.locator('#clarity').is_disabled() and panel.locator('#contrast').is_checked()
+    p.emulate_media(contrast='no-preference')
+    p.wait_for_selector('body[data-mist-clear]',state='attached')
+    assert panel.locator('#clarity').is_enabled() and not panel.locator('#contrast').is_checked()
     for key,value,label in [('saturation',205,'205%'),('white',16,'16%'),('edge',32,'32px'),('refraction',21,'21px'),('dispersion',1.25,'1.25px')]:
         p.locator('#'+key).evaluate('(e,v)=>{e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}))}',value)
         assert p.locator('#'+key).evaluate('e=>e.nextElementSibling.textContent')==label
@@ -280,6 +308,10 @@ def main():
         errors=[]
         p.on('pageerror',lambda e:errors.append(str(e)))
         load(p)
+        # These probes compare ONE zone colour with every empty pixel. Exercise
+        # the original frosted preset here. tests/ink.py checks the clear preset.
+        p.evaluate("()=>{let x=document.querySelector('#clarity');x.value='0';x.dispatchEvent(new Event('input'))}")
+        p.wait_for_timeout(120)
         for i,name in enumerate(['sea','sand','sky','mint','blue','pink','sunset','teal']):
             p.keyboard.press('Alt+Shift+g');p.locator('#wall .tile').nth(i).click();p.keyboard.press('Escape');p.wait_for_timeout(270)
             summary[name]=check_backdrop(p,name)
@@ -292,8 +324,9 @@ def main():
             summary[name+'-'+mode]=check_backdrop(p,name+'-'+mode)
             select_mode(p,'auto')
         (ROOT/'checks/v3/contrast.json').write_text(json.dumps(summary,indent=2),encoding='utf-8')
-        assert summary['split']['sidebar']['ink']=='light' and summary['split']['reading']['ink']=='dark'
-        assert summary['inverse']['sidebar']['ink']=='dark' and summary['inverse']['reading']['ink']=='light'
+        assert all(len({area['ink'] for area in zones.values()})==1 for zones in summary.values())
+        assert summary['split']['reading']['ink']=='dark'
+        assert summary['inverse']['reading']['ink']=='light'
         assert summary['black']['reading']['ink']=='light' and summary['white']['reading']['ink']=='dark'
         p.emulate_media(reduced_motion='no-preference')
         interact(p)

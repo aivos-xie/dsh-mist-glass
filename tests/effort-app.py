@@ -61,8 +61,8 @@ slider.wait_for(state='visible')
 assert slider.get_attribute('aria-valuemax')=='3'
 assert rail.bounding_box()['height']==12
 assert menu.evaluate("m=>getComputedStyle(m).position==='fixed'")
-assert menu.locator('[class*="_material"][data-lg-optics=svg]').count()
-assert rail.locator('.mg-effort-knob[data-lg-optics=svg]').count()
+menu.locator('[class*="_material"][data-lg-optics=svg]').wait_for(state='attached')
+rail.locator('.mg-effort-knob[data-lg-optics=svg]').wait_for(state='attached')
 p.mouse.click(*pos(1));expect('Low')
 p.mouse.move(*pos(1));p.mouse.down();p.mouse.move(*pos(3),steps=6)
 pause(350)  # Wait through the post-selection catalog refresh while still dragging.
