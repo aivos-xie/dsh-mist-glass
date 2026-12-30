@@ -101,7 +101,7 @@ function upgrade(){
   assert.equal(current.name,id)
   assert(app.dsh.profile.bundles.includes(id),'Use Harness to enable the theme first.')
   assert(/^file:.*\/dsh-mist-glass\/dsh-mist-glass-\d+\.\d+\.\d+\.tgz$/.test(app.dependencies[id]),'Use the .tgz to install the theme first.')
-  assert(['1.0.0','2.0.0','3.0.0','3.1.0','3.2.0','3.2.1','3.3.0','3.3.1','3.4.0','3.5.0','3.6.0','3.6.1','3.6.2','3.7.0','3.8.0',meta.version].includes(current.version),'Unrecognized current version')
+  assert(['1.0.0','2.0.0','3.0.0','3.1.0','3.2.0','3.2.1','3.3.0','3.3.1','3.4.0','3.5.0','3.6.0','3.6.1','3.6.2','3.7.0','3.8.0','3.8.1','3.8.2',meta.version].includes(current.version),'Unrecognized current version')
   archive=read(source)
   archivePath=path.join(bundle,file)
   const spec='file:'+slash(archivePath)

@@ -245,10 +245,13 @@ body[data-mist] [data-mist-zone=page] button:is([class$="_createMore"],[class*="
  background:var(--mg-shine),var(--mg-tint)!important;color:var(--mg-ink)!important;box-shadow:var(--mg-hairline)
 }
 body[data-mist] [data-plugin-toolbar]{flex-wrap:nowrap!important;min-width:max-content;background:transparent!important;box-shadow:none}
-body[data-mist] :is([class$="_cards"]>[class*="_card"],[class$="_recommendationGrid"] button[class*="_recommendation"],[data-sidebar-right-guide-entry],[data-sidebar-right-guide] button[class*="_entry"]){
+/* The market's discovery entries have their own hit area and hover state.
+   Keep them out of the generic plugin-card paint so the entry can be used
+   before its plugin is installed and the market can preserve its actions. */
+body[data-mist] :is([class$="_cards"]>[class*="_card"]:not([data-market-entry]),[class$="_recommendationGrid"] button[class*="_recommendation"],[data-sidebar-right-guide-entry],[data-sidebar-right-guide] button[class*="_entry"]){
  border-radius:18px;background:var(--mg-soft),var(--mg-card)!important;box-shadow:var(--mg-hairline);backdrop-filter:var(--mg-mini);border-color:transparent!important
 }
-body[data-mist] :is([class$="_cards"]>[class*="_card"],[class$="_recommendationGrid"] button,[data-sidebar-right-guide] button):hover{background-color:var(--mg-hov)!important}
+body[data-mist] :is([class$="_cards"]>[class*="_card"]:not([data-market-entry]),[class$="_recommendationGrid"] button,[data-sidebar-right-guide] button):hover{background-color:var(--mg-hov)!important}
 body[data-mist] [class$="_recommendationGrid"] [class$="_tile"]{background:var(--mg-field)!important;color:var(--mg-link);box-shadow:var(--mg-hairline)}
 body[data-mist] [class$="_searchField"]{background:var(--mg-field)!important;border-radius:15px;box-shadow:var(--mg-hairline)}
 body[data-mist] [class$="_searchField"] :is(input,[class$="_wrap"]){background:none!important;box-shadow:none!important;backdrop-filter:none}

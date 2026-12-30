@@ -2,11 +2,20 @@ body[data-mist] [data-mist-zone=page]{--mg-page-density:var(--mg-density)}
 /* Keep large lists cheap. Their parent pane already samples the wallpaper.
    Only overlapping surfaces and the selected tab need a local backdrop. */
 body[data-mist] :is(
- [data-dsh-market-root] :is([class$="_card"],[class*="_card "],[class$="_recentTile"]),
+ [data-dsh-market-root] :is(
+  [class$="_card"],[class*="_card "],[class$="_recentTile"],[class$="_themeCard"],
+  [class$="_irow"],[class$="_groupRow"],[class$="_backupCard"],[class$="_diagSummary"],
+  [class$="_diagSection"],[class$="_setCard"],[class$="_actionCardBody"],
+  [class$="_hostPreviewPanel"],[class$="_hostPreviewSection"],[class$="_recoverySummary"],
+  [class$="_migrationSources"],[class$="_updateChecks"]
+ ),
  [data-plugin-tab="discover"] [data-market-entry],
+ [data-market-detail] :is([class$="_detailHead"],[class$="_detailSection"]),
  .dshpp-page :is(.dshpp-card,section.dshpp-panel,.dshpp-hero,.dshpp-health,.dshpp-sw,.dshpp-flow),
+ .dshpp-native :is(.dshpp-panel,.dshpp-card,.dshpp-metric,.dshpp-updch-card),
  .q2-studio :is(.q2-reference,.q2-effect-section,.q2-preview-stage),
- .bt-pane .bt-set-card
+ .h3page :is(.h3advanced,.h3collection,.h3card),
+ .bt-pane :is(.bt-set-card,.bt-app-section,.bt-app-status,.bt-bcard,.bt-create-card,.bt-import-card,.bt-member-cards,.bt-mw-card,.bt-nc-card,.bt-opening-card)
 ){
  border-radius:17px;
  border-color:var(--mg-rule);
@@ -20,8 +29,38 @@ body[data-mist] .dshpp-page{
  --dshpp-ok:var(--mg-success);--dshpp-bad:var(--mg-error);--dshpp-warn:var(--mg-warn);
  --pg-ok:var(--mg-success);--pg-warn:var(--mg-warn)
 }
+body[data-mist] .dshpp-native{
+ --dshpp-ink:var(--mg-ink);--dshpp-fg:var(--mg-ink);--dshpp-mute:var(--mg-sub);
+ --dshpp-line:var(--mg-rule);--dshpp-fill:var(--mg-control);--dshpp-bg:transparent;
+ --dshpp-paper:var(--mg-card);--dshpp-accent:var(--mg-link);--dshpp-ok:var(--mg-success);--dshpp-warn:var(--mg-warn)
+}
+body[data-mist] .q2{
+ --q-text:var(--mg-ink);--q-muted:var(--mg-sub);--q-accent:var(--mg-link);
+ --q-line:var(--mg-rule);--q-bg:transparent;--q-surface:var(--mg-card)
+}
 body[data-mist] .dshpp-page .dshpp-tile{
  border-radius:12px;background:var(--mg-track);border-color:var(--mg-rule)
+}
+body[data-mist] .dshpp-native :is(.dshpp-panel,.dshpp-card,.dshpp-metric,.dshpp-updch-card){
+ background:var(--mg-soft),var(--mg-card);backdrop-filter:var(--mg-mini)
+}
+body[data-mist] .h3page :is(.h3card,.h3advanced,.h3collection){
+ background:var(--mg-soft),var(--mg-card);backdrop-filter:var(--mg-mini)
+}
+body[data-mist] .h3page .h3card{padding:10px;border:1px solid var(--mg-rule)}
+body[data-mist] .h3page .h3thumb{border-color:var(--mg-stroke);background:var(--mg-field);box-shadow:var(--mg-hairline)}
+body[data-mist] .h3page :is(.h3nav button,.h3bar button,.h3import,.h3actions button){
+ border-color:var(--mg-rule);border-radius:999px;background:var(--mg-control);color:var(--mg-ink);box-shadow:var(--mg-hairline)
+}
+body[data-mist] .h3page .h3nav button[aria-pressed=true]{
+ color:var(--mg-ink);background:var(--mg-shine),var(--mg-tint);box-shadow:var(--mg-edge),var(--mg-lift)
+}
+body[data-mist] .h3page :is(input,select,textarea){
+ color:var(--mg-ink);background:var(--mg-field);border-color:var(--mg-rule);box-shadow:var(--mg-hairline)
+}
+body[data-mist] .h3dialog{
+ color:var(--mg-ink);background:var(--mg-shine),var(--mg-floating);border-color:var(--mg-rule);
+ box-shadow:var(--mg-edge),var(--mg-depth);backdrop-filter:var(--mg-pop)
 }
 /* Follow each plugin's selection state. Keep the original buttons, hit areas,
    scroll containers, action colours and keyboard behaviour. */
@@ -45,6 +84,32 @@ body[data-mist] :is(
  color:var(--mg-ink);background:var(--mg-shine),color-mix(in srgb,var(--mg-tint) 70%,transparent);
  box-shadow:var(--mg-edge),var(--mg-lift),inset 0 -1px 3px #c3ecff24;backdrop-filter:var(--mg-pane);
 }
+body[data-mist] [data-dsh-market-root] :is(
+ button[data-chip],[class$="_tag"],[class*="_tag "],[class$="_capChip"],
+ [class$="_viewBtn"],[class$="_setSegBtn"],[class$="_topBtn"]
+ ){
+ border-color:var(--mg-rule);border-radius:999px;background:var(--mg-control);color:var(--mg-sub);
+ box-shadow:inset 0 1px var(--mg-glint)
+}
+body[data-mist] [data-dsh-market-root] :is(
+ [class$="_viewOn"],[class$="_setSegOn"],[class$="_choiceOn"],[class$="_hostPreviewTabOn"],[class$="_hostPreviewPickOn"]
+ ){
+ color:var(--mg-ink);background:var(--mg-shine),var(--mg-tint);box-shadow:var(--mg-edge),var(--mg-lift)
+}
+/* Discover is also exposed as a standalone tab by the official client. Its
+   primitive buttons carry stable ARIA state even when no plugin entry CSS is
+   available. */
+body[data-mist] [data-plugin-tab="discover"] [data-discover-toolbar] button{
+ border-color:var(--mg-rule);border-radius:999px;background:var(--mg-shine),var(--mg-control);color:var(--mg-sub);
+ box-shadow:inset 0 1px var(--mg-glint)
+}
+body[data-mist] [data-plugin-tab="discover"] button[aria-pressed]{
+ border-color:var(--mg-rule);border-radius:999px;background:var(--mg-control);color:var(--mg-sub);
+ box-shadow:inset 0 1px var(--mg-glint)
+}
+body[data-mist] [data-plugin-tab="discover"] button[aria-pressed="true"]{
+ color:var(--mg-ink);background:var(--mg-shine),var(--mg-tint);box-shadow:var(--mg-edge),var(--mg-lift)
+}
 @media(prefers-reduced-motion:no-preference){
  body[data-mist] :is(
   [data-dsh-market-root] button:is([class$="_tab"],[class*="_tab "]),
@@ -63,16 +128,40 @@ body[data-mist] [data-dsh-market-root] button[class*="_tab "][class$="_on"]::aft
 body[data-mist] .q2 .q2-nav button[aria-pressed=true]::after{content:none}
 @media(hover:hover){
  body[data-mist] :is(
-  [data-dsh-market-root] :is([class$="_card"],[class*="_card "],[class$="_recentTile"]),
+  [data-dsh-market-root] :is(
+   [class$="_card"],[class*="_card "],[class$="_recentTile"],[class$="_themeCard"],
+   [class$="_irow"],[class$="_groupRow"],[class$="_backupCard"],[class$="_diagSummary"],[class$="_diagSection"],
+   [class$="_setCard"],[class$="_actionCardBody"],[class$="_hostPreviewPanel"],[class$="_hostPreviewSection"],
+   [class$="_recoverySummary"],[class$="_migrationSources"],[class$="_updateChecks"]
+  ),
   [data-plugin-tab="discover"] [data-market-entry],
   .dshpp-page .dshpp-page-tabs button:enabled:not([aria-selected=true]),
   .dshpp-native .dshpp-native-nav button:enabled:not([aria-pressed=true]),
   .q2 .q2-nav button:enabled[aria-pressed=false]
  ):hover{color:var(--mg-ink);background:var(--mg-soft),var(--mg-hov);box-shadow:var(--mg-hairline)}
 }
+/* Keep the market's semantic states visible after the shared surface paint. */
+body[data-mist] [data-dsh-market-root] :is([class$="_cardBlocked"],[class*="_cardBlocked "],[class$="_blocked"]){
+ border-color:var(--mg-error)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mg-error) 65%,transparent),var(--mg-lift)
+}
+body[data-mist] [data-dsh-market-root] :is([class$="_irowMissing"],[class*="_irowMissing "],[class$="_blocked"]){
+ opacity:.58;filter:grayscale(.28)
+}
+body[data-mist] [data-dsh-market-root] :is([class$="_err"],[class$="_sourceError"],[class$="_brokenPluginNotice"],[class$="_brokenPluginItem"]){
+ color:var(--mg-error);border-color:color-mix(in srgb,var(--mg-error) 55%,var(--mg-rule));
+}
+/* The market portal is appended to body, so it is outside the root selector. */
+body[data-mist] [data-dsh-market-portal] :is([class$="_fpDialog"],[class$="_confirmModal"],[class$="_lightboxStage"],[class$="_opPanel"]){
+ color:var(--mg-ink);background:var(--mg-shine),var(--mg-floating)!important;
+ border-color:var(--mg-rule);box-shadow:var(--mg-edge),var(--mg-depth);backdrop-filter:var(--mg-pop)
+}
+body[data-mist] [data-dsh-market-portal] [role=note]{
+ color:var(--mg-sub);background:var(--mg-control)!important;border:1px solid var(--mg-rule);
+ border-radius:12px;box-shadow:var(--mg-hairline)
+}
 /* A transparent base is fine on the page, but not over scrolling content.
    The market sets sticky colours inline, so target its stuck state directly. */
-body[data-mist] [data-dsh-market-root] :is([data-dshm-stuck=true],[class$="_stickyHead"]){
+body[data-mist] [data-dsh-market-root] :is([data-dshm-stuck=true],[class$="_stickyHead"],[class$="_head"],[class$="_cats"]){
  background:var(--mg-floating)!important;backdrop-filter:var(--mg-pop);box-shadow:0 1px var(--mg-rule)
 }
 body[data-mist] :is(
