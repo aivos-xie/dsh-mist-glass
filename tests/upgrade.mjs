@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {createHash} from 'node:crypto'
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
+fs.mkdirSync(path.join(root,'checks','v3'),{recursive:true})
 const base=fs.mkdtempSync(path.join(root,'checks','v3','模拟升级-'))
 const profile=path.join(base,'profiles','desktop')
 const id='dsh-mist-glass'
@@ -15,8 +16,8 @@ const bundle=path.join(base,id)
 const write=(f,s)=>{fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,s)}
 const at=rel=>path.join(profile,rel)
 const run=(...args)=>execFileSync(process.execPath,['install.mjs','--home',base,...args],{cwd:root,encoding:'utf8',windowsHide:true,stdio:'pipe'})
-const previous=process.argv[2]||'3.3.0'
-assert(['3.2.1','3.3.0','3.3.1'].includes(previous))
+const previous=process.argv[2]||'3.7.0'
+assert(['3.2.1','3.3.0','3.3.1','3.4.0','3.5.0','3.6.0','3.6.1','3.6.2','3.7.0','3.8.0'].includes(previous))
 const stale='3.1.0'
 const {version:target,engines}=JSON.parse(fs.readFileSync(path.join(root,'pkg','package.json')))
 const file=version=>id+'-'+version+'.tgz'

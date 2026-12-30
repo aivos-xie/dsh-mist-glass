@@ -1,0 +1,4 @@
+/vendor/webwallgl/webwallgl.global.min.js -text
+/vendor/webwallgl/LICENSE text eol=lf
+/vendor/webwallgl/MPL-2.0.txt text eol=lf
+*.tgz binary

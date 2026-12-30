@@ -33,13 +33,26 @@
     const cols = Math.max(1,Math.round(w*scale)), rows = Math.max(1,Math.round(h*scale));
     const canvas = document.createElement('canvas');
     canvas.width = cols; canvas.height = rows;
-    const ctx = canvas.getContext('2d');
+    // This field is written on the CPU, encoded once, and never presented.
+    // Avoid a GPU upload and a synchronous readback for each edge change.
+    const ctx = canvas.getContext('2d',{willReadFrequently:true});
     const vector = ctx.createImageData(cols,rows);
     const v = vector.data;
+    const pixels = new Uint32Array(v.buffer,v.byteOffset,v.byteLength/4);
+    // Between the rounded corners every pixel in a scanline has the
+    // same vertical displacement and no horizontal displacement. Copy
+    // the first interior pixel verbatim, also for scaled or odd widths.
+    const margin = Math.max(1,Math.ceil(Math.max(r,band)*cols/w));
+    const repeat = cols-2*margin-1;
     const wx = w/2, hy = h/2;
     for (let j=0,k=0; j<rows; j++) {
       const y = (j+.5)*h/rows - hy, qy = Math.abs(y) - hy + r;
       for (let i=0; i<cols; i++,k+=4) {
+        if (repeat>0 && i===margin+1) {
+          const first=k/4;
+          pixels.fill(pixels[first-1],first,first+repeat);
+          i+=repeat; k+=4*repeat;
+        }
         const x = (i+.5)*w/cols - wx, qx = Math.abs(x) - wx + r;
         const ax = Math.max(0,qx), ay = Math.max(0,qy);
         const len = Math.sqrt(ax*ax+ay*ay);
@@ -60,24 +73,73 @@
     return canvas.toDataURL('image/png');
   }
 
+  // Reuse exact geometry when menus remount or the composer returns to a
+  // previous line count. Only encoded, generated fields enter this small LRU.
+  const fields=new Map();
+  let fieldChars=0;
+  function fieldFor(size,w,h,r,band) {
+    const cached=fields.get(size);
+    if (cached) {
+      fields.delete(size);
+      fields.set(size,cached);
+      return cached;
+    }
+    const field=makeMaps(w,h,r,band);
+    // Many small fields are cheap to retain when scrubbing the edge
+    // slider back and forth. Bound large fields by their encoded size.
+    const budget=2*1024*1024;
+    if (field.length>budget) return field;
+    while (fields.size>=160 || fieldChars+field.length>budget) {
+      const oldest=fields.keys().next().value;
+      fieldChars-=fields.get(oldest).length;
+      fields.delete(oldest);
+    }
+    fields.set(size,field);
+    fieldChars+=field.length;
+    return field;
+  }
+  const graphs=new WeakMap();
+  function setAttr(node,name,value) {
+    const text=String(value);
+    if (node.getAttribute(name)!==text) node.setAttribute(name,text);
+  }
   // Refract the raw pixels under the rim. The interior keeps the requested
   // Gaussian blur. Compose the two BEFORE the CSS saturation / white / light.
   function setFilter(filter,maps,w,h,s,depth) {
+    const spread = Math.min(depth*.25,s.dispersion);
+    const split=spread>=.01;
+    const graph=graphs.get(filter);
+    // Only crossing the single-ray / RGB boundary changes the primitive tree.
+    if (graph && graph.split===split) {
+      const {image,frost,clear,rays}=graph;
+      for (const node of [filter,image]) {
+        setAttr(node,'width',w);
+        setAttr(node,'height',h);
+      }
+      if (graph.maps!==maps) {
+        image.setAttribute('href',maps);
+        graph.maps=maps;
+      }
+      setAttr(frost,'stdDeviation',s.blur);
+      setAttr(clear,'stdDeviation',Math.min(s.blur,1.05));
+      rays.forEach((ray,i)=>setAttr(ray,'scale',2*(split?depth+(i-1)*spread:depth)));
+      return image;
+    }
     filter.replaceChildren();
     const primitive = (name,attrs) => svg(name,attrs,filter);
     const bounds = {x:0,y:0,width:w,height:h};
     for(const [k,v] of Object.entries(bounds)) filter.setAttribute(k,v);
-    primitive('feGaussianBlur',{in:'SourceGraphic',stdDeviation:s.blur,edgeMode:'duplicate',result:'frost'});
+    const frost=primitive('feGaussianBlur',{in:'SourceGraphic',stdDeviation:s.blur,edgeMode:'duplicate',result:'frost'});
     const image=primitive('feImage',{...bounds,href:maps,preserveAspectRatio:'none',result:'field'});
-    primitive('feGaussianBlur',{in:'SourceGraphic',stdDeviation:Math.min(s.blur,1.05),edgeMode:'duplicate',result:'clear'});
+    const clear=primitive('feGaussianBlur',{in:'SourceGraphic',stdDeviation:Math.min(s.blur,1.05),edgeMode:'duplicate',result:'clear'});
+    const rays=[];
     function sample(amount,result) {
-      primitive('feDisplacementMap',{
+      rays.push(primitive('feDisplacementMap',{
         in:'clear',in2:'field',scale:amount*2,
         xChannelSelector:'R',yChannelSelector:'G',result
-      });
+      }));
     }
-    const spread = Math.min(depth*.25,s.dispersion);
-    if (spread < 0.01) sample(depth,'refracted');
+    if (!split) sample(depth,'refracted');
     else {
       // Keep the optical split local to the rim. The screen blend of
       // opaque disjoint RGB channels reassembles a single opaque color.
@@ -95,6 +157,7 @@
       values:'0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0'});
     primitive('feComposite',{in:'refracted',in2:'rim',operator:'in',result:'bevel'});
     primitive('feComposite',{in:'bevel',in2:'frost',operator:'over'});
+    graphs.set(filter,{split,maps,image,frost,clear,rays});
     return image;
   }
 
@@ -297,13 +360,10 @@
     let svgEnabled=canFilter, live, active=[], activeMode, geom, running=0, disposed=false;
     const id = 'lg-optics-' + (++sequence) + '-' + Math.random().toString(36).slice(2,8);
 
-    function refresh() {
-      if(disposed) return api;
-      live?.destroy(); live=null;
-      const w=el.offsetWidth, h=el.offsetHeight;
-      const style=getComputedStyle(el);
-      const radius=style.borderTopLeftRadius;
-      const r = Math.min(w*.5,h*.5,Math.max(0,(parseFloat(radius)||0)*(radius.endsWith('%')?Math.min(w,h)/100:1)));
+    function property(name,value) {
+      if (el.style.getPropertyValue(name)!==value) el.style.setProperty(name,value);
+    }
+    function applyGeometry(w,h,r) {
       const band = Math.min(opts.edge,Math.min(w,h)*.36,Math.max(2,r));
       geom=[w,h,r,band];
       if (!w || !h || !svgEnabled || !syntax || !opts.refraction || reduced?.matches) {
@@ -323,13 +383,21 @@
       const size = [w,h,r,band].join(',');
       if (key!==size) {
         key=size;
-        maps=makeMaps(w,h,r,band);
+        maps=fieldFor(size,w,h,r,band);
       }
       setFilter(filter,maps,w,h,opts,Math.min(opts.refraction,band*1.2));
-      el.style.setProperty('--lg-filter','url("#'+id+'")');
-      el.setAttribute('data-lg-optics','svg');
+      property('--lg-filter','url("#'+id+'")');
+      setAttr(el,'data-lg-optics','svg');
       if (active.length) api.drops(active,activeMode);
       return api;
+    }
+    function refresh() {
+      if(disposed) return api;
+      live?.destroy(); live=null;
+      const w=el.offsetWidth, h=el.offsetHeight;
+      const radius=getComputedStyle(el).borderTopLeftRadius;
+      const r = Math.min(w*.5,h*.5,Math.max(0,(parseFloat(radius)||0)*(radius.endsWith('%')?Math.min(w,h)/100:1)));
+      return applyGeometry(w,h,r);
     }
     function schedule() {
       if (!raf) raf = requestAnimationFrame(()=>{raf=0;refresh()});
@@ -379,12 +447,25 @@
       },
       update(next={}) {
         if(disposed) return api;
+        const previous=opts, wasEnabled=svgEnabled;
         if ('svg' in next) svgEnabled=next.svg==null?canFilter:!!next.svg;
         opts=resolve({...opts,...next});
-        el.style.setProperty('--lg-blur',opts.blur+'px');
-        el.style.setProperty('--lg-saturation',opts.saturation+'%');
-        el.style.setProperty('--lg-white',opts.white+'%');
-        el.setAttribute('data-lg-rim',opts.rim?'on':'off');
+        property('--lg-blur',opts.blur+'px');
+        property('--lg-saturation',opts.saturation+'%');
+        property('--lg-white',opts.white+'%');
+        setAttr(el,'data-lg-rim',opts.rim?'on':'off');
+        // ResizeObserver handles actual size changes. Dragging a slider
+        // needn't force style and layout reads on every mounted control.
+        if (observer && geom && !active.length && wasEnabled===svgEnabled) {
+          if (previous.edge!==opts.edge || !!previous.refraction!==!!opts.refraction) {
+            return applyGeometry(geom[0],geom[1],geom[2]);
+          }
+          if (api.backend==='svg' && (previous.blur!==opts.blur ||
+              previous.dispersion!==opts.dispersion || previous.refraction!==opts.refraction)) {
+            setFilter(filter,maps,geom[0],geom[1],opts,Math.min(opts.refraction,geom[3]*1.2));
+          }
+          return api;
+        }
         return refresh();
       },
       destroy() {

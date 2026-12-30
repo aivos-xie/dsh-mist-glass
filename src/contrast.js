@@ -3,14 +3,14 @@
 function createContrast(body) {
   const source = document.createElement('canvas')
   const context = source.getContext('2d', {willReadFrequently:true})
+  // Retain only the small unexposed crop, never a second full-size image.
+  // Sliders change its exposure, not its geometry.
+  let crop, cropKey=''
   const matte = document.createElement('canvas')
-  const paint = matte.getContext('2d')
+  const paint = matte.getContext('2d',{willReadFrequently:true})
   const marked = new Map()
-  const linear = Array.from({length:256}, (_,i) => {
-    const x=i/255
-    return x<=.04045 ? x/12.92 : ((x+.055)/1.055)**2.4
-  })
-  const lightness = (r,g,b) => .2126*linear[r]+.7152*linear[g]+.0722*linear[b]
+  const {panel,contrast,fallback:budget}=mistModel
+  const lightness=mistLuma
   const clip = x => Math.min(255,Math.max(0,Math.round(x)))
   const observer = new ResizeObserver(schedule)
   const stronger = matchMedia('(prefers-contrast: more)')
@@ -21,74 +21,119 @@ function createContrast(body) {
     ['corner','[data-phase="hero"] [data-sidebar-right-expand]'],
     ['page','[class*="_centerCol"] > [class*="_mainPanel"]:not(:has([data-slot="main.conversation"]))'],
     ['right','[data-rightbar-col]:has([data-sidebar-right-panel]:not([aria-hidden="true"]))'],
-    ['caption','[data-windows-menu]'],
-    ['toggle','[data-sidebar-toggle]'],
     ['sheet','[data-shortcut-modal="settings"]']
   ]
   let current='', decoded=null, pending=0, grid=null, frame=0, disposed=false, prefs
-  let revision=0, key='', lastFallback=''
-  const letters=createLetterInk(body,()=>decoded,()=>prefs)
+  let revision=0,key='',profileKey='',profile,loading=false
+  const roles=mistRoles
+  let paletteKey='',palette,protection=0
+  const fallback={family:mistFamilies[0],hue:mistModel.analysis.fallbackHue,ink:'light',center:.04,low:0,high:.08}
   function schedule() {
-    if (!frame&&!disposed) frame=setTimeout(measure,16)
-  }
-  // Sample the same visible crop as the text contrast pass. A neutral picture
-  // uses the original blue. Neither slider ever samples desktop or chat pixels.
-  function hueOf(data) {
-    let red=0,green=0,blue=0,total=0
-    for(let i=0;i<data.length;i+=4) {
-      const r=data[i],g=data[i+1],b=data[i+2]
-      const weight=Math.max(r,g,b)-Math.min(r,g,b)
-      red+=r*weight;green+=g*weight;blue+=b*weight;total+=weight
-    }
-    const peak=Math.max(red,green,blue),range=peak-Math.min(red,green,blue)
-    if(!total||range<total*10)return 202
-    const hue=peak===red?(green-blue)/range:peak===green?2+(blue-red)/range:4+(red-green)/range
-    return Math.round(hue*60+360)%360
+    if (!frame&&!disposed) frame=requestAnimationFrame(measure)
   }
   function analyse(w,h) {
     if(!decoded || !w || !h || !context) return null
-    const id=[revision,w,h,prefs.fog,prefs.white,prefs.contrast,stronger.matches].join(':')
+    const id=[revision,w,h,prefs.precision,prefs.point,prefs.fog,prefs.white,prefs.clarity,prefs.contrast,stronger.matches].join(':')
     if(key===id && grid) return grid
-    const scale=Math.min(1,180/w,132/h)
-    const cols=source.width=Math.max(1,Math.round(w*scale))
-    const rows=source.height=Math.max(1,Math.round(h*scale))
-    const f=Math.max(w/decoded.naturalWidth,h/decoded.naturalHeight),cw=w/f,ch=h/f
-    context.imageSmoothingQuality='high'
-    context.drawImage(decoded,(decoded.naturalWidth-cw)/2,(decoded.naturalHeight-ch)/2,cw,ch,0,0,cols,rows)
+    const detail=panel.sampleScales[prefs.precision]||1
+    const scale=Math.min(1,detail*panel.cols/w,detail*panel.rows/h)
+    const cols=Math.max(1,Math.round(w*scale))
+    const rows=Math.max(1,Math.round(h*scale))
+    const geometry=[revision,w,h,cols,rows].join(':')
+    if(cropKey!==geometry){
+      source.width=cols;source.height=rows
+      const iw=decoded.naturalWidth||decoded.width,ih=decoded.naturalHeight||decoded.height
+      const f=Math.max(w/iw,h/ih),cw=w/f,ch=h/f
+      context.imageSmoothingQuality='high'
+      context.fillStyle='#123443'
+      context.fillRect(0,0,cols,rows)
+      context.drawImage(decoded,(iw-cw)/2,(ih-ch)/2,cw,ch,0,0,cols,rows)
+      crop=context.getImageData(0,0,cols,rows)
+      cropKey=geometry
+      const preview=document.getElementById('mg-sample-image')
+      if(preview){
+        preview.width=cols;preview.height=rows
+        preview.getContext('2d')?.putImageData(crop,0,0)
+        preview.parentElement.style.setProperty('--mg-sample-width',Math.round(220*cols/rows)+'px')
+        preview.parentElement.disabled=false
+        document.getElementById('mg-sample-count').textContent=cols+' × '+rows+' · '+(cols*rows).toLocaleString('zh-CN')+' 点'
+      }
+    }else context.putImageData(crop,0,0)
     context.fillStyle='rgba(0,7,13,'+(prefs.fog/100)+')'
     context.fillRect(0,0,cols,rows)
-    context.fillStyle='rgba(255,255,255,'+(prefs.white/100)+')'
+    const density=stronger.matches||prefs.contrast?1:1-prefs.clarity/100
+    context.fillStyle='rgba(255,255,255,'+(prefs.white*density/100)+')'
     context.fillRect(0,0,cols,rows)
     const data=context.getImageData(0,0,cols,rows).data
-    const values=new Float32Array(cols*rows)
-    const shade=new Uint8Array(values.length), tint=new Uint8Array(values.length)
-    const high=prefs.contrast || stronger.matches
-    // Leave headroom for secondary text and the inner reflection on controls.
-    // Solve the two translucent mixtures in sRGB, testing contrast in linear RGB.
-    function cover(r,g,b,luminous) {
-      const bound=luminous ? (high ? .041 : .080) : (high ? .67 : .48)
-      const target=luminous?[4,13,24]:[251,253,255]
-      const enough=L=>luminous ? L<=bound : L>=bound
-      if(enough(lightness(r,g,b))) return 0
+    // Keep automatic colour stable on resize. A manual point is anchored
+    // to the visible crop, so a change of aspect ratio can move its subject.
+    const signature=[revision,prefs.precision,prefs.point,prefs.point?w/h:'',prefs.fog,prefs.white,density].join('/')
+    if(profileKey!==signature){
+      profile=mistWallpaper(data,lightness)
+      // A chosen patch drives the hue only. Polarity and legibility
+      // still use the entire wallpaper, including the opposite side.
+      if(prefs.point){
+        const [x,y]=prefs.point.map((v,i)=>Math.round(v*((i?rows:cols)-1)/100))
+        const r=Math.max(1,Math.round(Math.min(cols,rows)*.035))
+        const patch=context.getImageData(x-r,y-r,2*r+1,2*r+1)
+        const {hue,hueExact,family}=mistWallpaper(patch.data,lightness)
+        Object.assign(profile,{hue,hueExact,family})
+      }
+      profileKey=signature;paletteKey=''
+    }
+    key=id
+    return {cols,rows,data,w,h,levels:new Uint8Array(cols*rows)}
+  }
+  function resolve(picture,enhanced){
+    const signature=[picture===fallback,profileKey,prefs.family,prefs.ink,prefs.mode,
+      prefs.darkTone,prefs.lightTone,prefs.clarity,prefs.coverage,enhanced].join('/')
+    if(signature!==paletteKey){
+      palette=mistTextColours(picture,prefs,enhanced,lightness)
+      const ys=roles.map(k=>lightness(...mistRGB(palette[k])))
+      palette.weakest=palette.ink==='light'?Math.min(...ys):Math.max(...ys)
+      paletteKey=signature
+    }
+    return palette
+  }
+  // Solve for the actual weakest text colour on each sampled background.
+  // A single bounded bisection per pixel replaces the full-frame alpha sweep.
+  function prepare(colours,enhanced){
+    if(!grid)return
+    if(!enhanced&&(prefs.clarity===100||prefs.coverage===0)&&![...marked.values()].some(r=>r.zone==='sheet'))return
+    const luminous=colours.ink==='light'
+    const tone=luminous?panel.dark:panel.light
+    const clear=enhanced?0:prefs.clarity/100
+    const weakest=colours.weakest
+    const {offset}=contrast
+    const goal=panel.headroom
+    const ideal=luminous?(weakest+offset)/goal-offset:(weakest+offset)*goal-offset
+    // Preserve the stronger frosted preset and its headroom for controls.
+    const frost=Math.max(0,1-clear/panel.clearPivot)
+    const bound=enhanced?tone.enhanced:ideal+(tone.normal-ideal)*frost
+    const saturation=Number.isFinite(prefs.saturation)?Math.round(100+(prefs.saturation-100)*.42)/100:panel.saturation
+    const stamp=[colours.ink,bound,saturation].join('/')
+    if(grid.stamp===stamp)return
+    grid.stamp=stamp
+    const target=tone.rgb
+    const enough=L=>luminous ? L<=bound : L>=bound
+    function cover(r,g,b) {
+      if(enough(lightness(r,g,b)))return 0
       let lo=0,hi=1
-      for(let n=0;n<6;n++) {
+      for(let n=0;n<panel.steps;n++) {
         const a=(lo+hi)*.5
         const L=lightness(clip(r+(target[0]-r)*a),clip(g+(target[1]-g)*a),clip(b+(target[2]-b)*a))
-        if(enough(L)) hi=a
+        if(enough(L))hi=a
         else lo=a
       }
       return Math.round(hi*255)
     }
-    for(let n=0;n<values.length;n++) {
+    const {levels,data}=grid
+    const [red,green,blue]=panel.luma
+    for(let n=0;n<levels.length;n++) {
       const i=n*4,r=data[i],g=data[i+1],b=data[i+2]
-      values[n]=lightness(r,g,b)
-      const y=.213*r+.715*g+.072*b
-      const rr=clip(y+(r-y)*1.24),gg=clip(y+(g-y)*1.24),bb=clip(y+(b-y)*1.24)
-      shade[n]=cover(rr,gg,bb,true)
-      tint[n]=cover(rr,gg,bb,false)
+      const y=red*r+green*g+blue*b
+      levels[n]=cover(clip(y+(r-y)*saturation),clip(y+(g-y)*saturation),clip(y+(b-y)*saturation))
     }
-    key=id
-    return grid={cols,rows,values,shade,tint,w,h,hue:hueOf(data)}
   }
   function box(rect) {
     const {cols,rows,w,h}=grid
@@ -98,27 +143,59 @@ function createContrast(body) {
     const endY=Math.max(y+1,Math.min(rows,Math.ceil(rect.bottom/h*rows)))
     return {x,y,endX,endY}
   }
-  function choose(area,previous,mode=prefs.ink) {
-    if(mode!=='auto') return mode
-    if(!grid||!area) return 'light'
-    // Prefer whichever foreground has the greater geometric mean contrast
-    // across the crop. A narrow dead band stops flicker during panel resizing.
-    let sum=0,num=0
-    for(let y=area.y;y<area.endY;y++) for(let x=area.x;x<area.endX;x++) {
-      sum+=Math.log(grid.values[y*grid.cols+x]+.05)
-      num++
+  // Smooth only the tiny opacity field. Replicate its boundaries so there
+  // are no seams at panel edges, including in narrow/collapsed layouts.
+  function smoothAlpha(d,w,h){
+    const rows=new Float32Array(w*h)
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const n=y*w+x,i=n*4+3
+      rows[n]=(d[i-4*Math.min(x,2)]+4*d[i-4*Math.min(x,1)]+6*d[i]+
+        4*d[i+4*Math.min(w-1-x,1)]+d[i+4*Math.min(w-1-x,2)])/16
     }
-    const mid=Math.exp(sum/num)
-    return mid>(previous==='dark' ? .226 : previous==='light' ? .248 : .237) ? 'dark' : 'light'
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const n=y*w+x
+      d[n*4+3]=(rows[n-w*Math.min(y,2)]+4*rows[n-w*Math.min(y,1)]+6*rows[n]+
+        4*rows[n+w*Math.min(h-1-y,1)]+rows[n+w*Math.min(h-1-y,2)])/16
+    }
   }
   // A very small, soft alpha map. Keep wave ridges and the colour of the
   // dunes visible while protecting a paragraph that crosses a bright patch.
-  function mask(area,ink,density=1) {
-    if(!area || !paint) return 'none'
-    const {cols,rows}=grid, bright=ink==='light'
-    const levels=bright ? grid.shade : grid.tint
-    const xStep=Math.max(1,Math.round((area.endX-area.x)/52))
-    const yStep=Math.max(1,Math.round((area.endY-area.y)/40))
+  function mask(area,ink,clear,guard,coverage) {
+    if(!area||!paint||clear>=1||coverage===0)return 'none'
+    // On near-black/white splits an opaque pane would erase one whole side.
+    // Let the user trade detail for contrast by lowering clarity.
+    const {clearPivot}=panel
+    const split=profile.low<budget.splitLow&&profile.high>budget.splitHigh
+    // A hard cut may put a white video frame behind pale text.
+    const cut=ink==='light'&&palette.weakest<.8 ? .68 : mistModel.video.cutAlpha
+    const pivot=guard===2?cut:split?budget.splitCap:budget.maxAlpha
+    const scale=Math.min(1,(1-clear)/(1-clearPivot))
+    const cap=clear>=clearPivot?pivot*scale:1-(1-pivot)*clear/clearPivot
+    const floor=guard===2?pivot:guard===1?budget.softCap:0
+    let limit=Math.round(cap*255)
+    const minimum=Math.min(limit,Math.round(floor*scale*255))
+    if(!limit)return 'none'
+    const {cols,rows,levels}=grid, bright=ink==='light'
+    // The slider is a target percentile of sampled points, not a
+    // guarantee about rendered text. Limit correction to what is needed
+    // by that fraction of each pane. Strong video cuts have their own cap.
+    if(coverage<100&&!guard){
+      const counts=new Uint32Array(256)
+      for(let y=area.y;y<area.endY;y++)for(let x=area.x;x<area.endX;x++)counts[levels[y*cols+x]]++
+      const total=(area.endX-area.x)*(area.endY-area.y)
+      let remaining=Math.ceil(total*coverage/100),alpha=0
+      while(alpha<255&&(remaining-=counts[alpha])>0)alpha++
+      if(!alpha)return 'none'
+      limit=Math.min(limit,alpha)
+    }
+    const {rgb}=bright?panel.dark:panel.light
+    // A frosted pane spreads light beyond a narrow stripe. Match its
+    // coarser protection field while keeping fine detail on clear glass.
+    const frosted=Math.max(0,1-prefs.clarity/100/clearPivot)
+    const spread=1+frosted
+    const peakBoost=panel.mean*frosted*.5
+    const xStep=Math.max(1,Math.round(spread*(area.endX-area.x)/panel.maskCols))
+    const yStep=Math.max(1,Math.round(spread*(area.endY-area.y)/panel.maskRows))
     const w=matte.width=Math.ceil((area.endX-area.x)/xStep)
     const h=matte.height=Math.ceil((area.endY-area.y)/yStep)
     const result=paint.createImageData(w,h),d=result.data
@@ -126,19 +203,36 @@ function createContrast(body) {
     for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
       const x0=area.x+x*xStep,y0=area.y+y*yStep
       let peak=0,sum=0,count=0
-      for(let j=Math.max(0,y0-yStep);j<Math.min(rows,y0+2*yStep);j++)
-        for(let i=Math.max(0,x0-xStep);i<Math.min(cols,x0+2*xStep);i++) {
+      for(let j=Math.max(0,y0-panel.radius*yStep);j<Math.min(rows,y0+(1+panel.radius)*yStep);j++)
+        for(let i=Math.max(0,x0-panel.radius*xStep);i<Math.min(cols,x0+(1+panel.radius)*xStep);i++) {
           const a=levels[j*cols+i]
           peak=Math.max(peak,a);sum+=a;count++
         }
       const k=4*(y*w+x)
-      d[k]=bright?4:251;d[k+1]=bright?13:253;d[k+2]=bright?24:255
-      d[k+3]=Math.round((.76*peak+.24*sum/count)*density)
+      d[k]=rgb[0];d[k+1]=rgb[1];d[k+2]=rgb[2]
+      const alpha=(panel.peak+peakBoost)*peak+(panel.mean-peakBoost)*sum/count
+      d[k+3]=Math.min(limit,Math.max(minimum,Math.round(alpha*scale)))
       total+=d[k+3]
     }
     if(!total) return 'none'
+    smoothAlpha(d,w,h)
     paint.putImageData(result,0,0)
     return 'url("'+matte.toDataURL()+'")'
+  }
+  // There is no material under the Windows title controls. Choose a single
+  // foreground for each control group from its strip of the wallpaper.
+  function titleInk(area,colours){
+    if(!area||prefs.ink!=='auto')return colours.primary
+    const {cols,data}=grid
+    let score=0,n=0
+    for(let y=area.y;y<area.endY;y++)for(let x=area.x;x<area.endX;x++){
+      const i=4*(y*cols+x)
+      score+=Math.log((lightness(data[i],data[i+1],data[i+2])+contrast.offset)/mistModel.analysis.crossover)
+      n++
+    }
+    const light=score<0
+    if((colours.ink==='light')===light&&Math.abs(score)>.5*n)return colours.primary
+    return light?'#f6fbff':'#071322'
   }
   function tag(el,zone,ink,overlay) {
     if(el.dataset.mistInk!==ink) el.dataset.mistInk=ink
@@ -152,62 +246,99 @@ function createContrast(body) {
     observer.unobserve(el)
     marked.delete(el)
   }
+  function clearSample(){
+    decoded?.close?.()
+    decoded=grid=crop=null
+    key=cropKey=''
+    const preview=document.getElementById('mg-sample-image')
+    if(preview){
+      preview.parentElement.disabled=true
+      preview.width=preview.width
+      document.getElementById('mg-sample-count').textContent=''
+    }
+  }
   function measure() {
     frame=0
-    if(disposed || !prefs || !body.hasAttribute('data-mist'))return
+    if(disposed || loading || !prefs || !body.hasAttribute('data-mist'))return
     const surface=document.querySelector('[data-slot="root"] > [class*="_frame"]')||body
     const rect=surface.getBoundingClientRect()
     const width=rect.width||innerWidth,height=rect.height||innerHeight
-    try { grid=analyse(width,height) } catch { grid=null }
-    const full=grid&&box({left:0,top:0,right:width,bottom:height})
-    const ambient=choose(full,lastFallback)
-    lastFallback=ambient
+    try { grid=analyse(width,height) } catch { clearSample() }
+    const picture=grid&&profile||fallback
+    const enhanced=prefs.contrast||stronger.matches
+    const colours=resolve(picture,enhanced)
+    prepare(colours,enhanced)
+    const ambient=colours.ink
     const inset=navigator.windowControlsOverlay?.getTitlebarAreaRect?.()
-    const strip=grid&&box({left:inset?.width||width-138,right:width,top:0,bottom:inset?.height||40})
-    const caption=choose(strip)
+    const strip=grid&&box({left:inset?.width||width-panel.captionWidth,right:width,top:0,bottom:inset?.height||panel.captionHeight})
+    const menuStrip=grid&&box({left:0,right:155,top:0,bottom:inset?.height||panel.captionHeight})
+    const live=!!document.getElementById('mist-media')?.matches('[data-state=ready]')
+    const guard=live&&!enhanced&&prefs.clarity<100&&prefs.coverage>0?protection:0
+    if(guard&&body.dataset.mistProtection!==String(guard))body.dataset.mistProtection=String(guard)
+    if(!guard)delete body.dataset.mistProtection
     const pendingStyles=[]
     for (const [node,record] of marked) {
       if(!node.isConnected){untag(node);continue}
       const r=node.getBoundingClientRect()
-      if(!r.width || !r.height)continue
+      if(!r.width || !r.height){record.stamp=null;continue}
       const left=r.left-rect.left, top=r.top-rect.top, right=left+r.width, bottom=top+r.height
       const a=grid&&box({left,top,right,bottom})
-      const stamp=[key,prefs.clarity,prefs.ink,record.zone,a?.x,a?.y,a?.endX,a?.endY,!!grid].join('/')
+      const coverage=enhanced||record.zone==='sheet'?100:prefs.coverage
+      const stamp=[key,grid?.stamp,ambient,record.zone,a?.x,a?.y,a?.endX,a?.endY,!!grid,guard,coverage].join('/')
       if(record.stamp===stamp)continue
-      // Keep the alpha texture aligned to the full visible image. Only the
-      // decision between light and dark type is based on the central content.
-      const focus=a&&record.zone==='hero'?box({
-        left:left+r.width*.17,right:right-r.width*.17,top:top+r.height*.27,bottom:bottom-r.height*.26
-      }):a
-      const ink=choose(focus,record.revision===revision?node.dataset.mistInk:null)
-      record.stamp=stamp;record.revision=revision
-      const clear=!prefs.contrast&&!stronger.matches&&['reading','sidebar','page','right'].includes(record.zone)?prefs.clarity/100:0
-      pendingStyles.push([node,record.zone,ink,mask(a,ink,1-clear)])
+      record.stamp=stamp
+      const clear=enhanced||record.zone==='sheet'?0:prefs.clarity/100
+      pendingStyles.push([node,record.zone,ambient,mask(a,ambient,clear,guard,coverage)])
     }
     if(body.dataset.mistInk!==ambient)body.dataset.mistInk=ambient
-    const hue=String(grid?.hue??202)
+    for(const key of roles){
+      const token='--mist-type-'+key
+      if(body.style.getPropertyValue(token)!==colours[key])body.style.setProperty(token,colours[key])
+    }
+    if(body.dataset.mistFamily!==colours.family.id)body.dataset.mistFamily=colours.family.id
+    const preview=document.getElementById('mg-colour')
+    const name=colours.family.name+' · '+(ambient==='dark'?'深色':'浅色')
+    if(preview&&preview.textContent!==name)preview.textContent=name
+    if(preview&&preview.title!==colours.primary.toUpperCase())preview.title=colours.primary.toUpperCase()
+    const hex=document.getElementById('mg-hex')
+    if(hex&&hex.textContent!==colours.primary.toUpperCase())hex.textContent=colours.primary.toUpperCase()
+    const hue=String(picture.hue)
     if(body.style.getPropertyValue('--mg-hue')!==hue)body.style.setProperty('--mg-hue',hue)
     const spectrum=hue<63||hue>=348?'sun':hue<178?'jade':hue<249?'ocean':'bloom'
     if(body.dataset.mistSpectrum!==spectrum)body.dataset.mistSpectrum=spectrum
     // The Windows host samples body colour on style mutations for its native
     // caption symbols. Its buttons sit over the far right of the wallpaper.
-    const symbol=caption==='light'?'#ffffff':'#0b1625'
+    const symbol=titleInk(strip,colours)
     if(body.style.getPropertyValue('--mg-caption')!==symbol)body.style.setProperty('--mg-caption',symbol)
-    const capMap=mask(strip,caption)
-    if(body.style.getPropertyValue('--mg-caption-map')!==capMap)body.style.setProperty('--mg-caption-map',capMap)
+    const title=titleInk(menuStrip,colours)
+    if(body.style.getPropertyValue('--mg-title-ink')!==title)body.style.setProperty('--mg-title-ink',title)
     for(const args of pendingStyles)tag(...args)
-    letters.schedule()
     document.getElementById('mist-panel')?.setAttribute('data-tone',ambient)
+  }
+  function protect(level){
+    if(protection===level||disposed)return
+    protection=level
+    schedule()
+  }
+  function reset(){
+    protection=0
+    pending++;current=''
+    loading=false
+    clearSample()
+    delete body.dataset.mistProtection
+    profile=palette=null
+    profileKey=paletteKey=''
+
+    for(const el of marked.keys())untag(el)
+    for(const k of roles)body.style.removeProperty('--mist-type-'+k)
+    for(const k of ['hue','caption','title-ink'])body.style.removeProperty('--mg-'+k)
+    for(const k of ['mistInk','mistSpectrum','mistFamily'])delete body.dataset[k]
+    const preview=document.getElementById('mg-colour')
+    if(preview){preview.textContent='';preview.removeAttribute('title')}
   }
   function sync() {
     if(!body.hasAttribute('data-mist')) {
-      letters.clear()
-      for(const el of marked.keys())untag(el)
-      delete body.dataset.mistInk
-      body.style.removeProperty('--mg-hue')
-      delete body.dataset.mistSpectrum
-      body.style.removeProperty('--mg-caption')
-      body.style.removeProperty('--mg-caption-map')
+      reset()
       return
     }
     let changed=false
@@ -223,41 +354,50 @@ function createContrast(body) {
     for(const el of marked.keys())if(!currentZones.has(el)){untag(el);changed=true}
     if(changed)schedule()
   }
-  function update(image,settings) {
-    prefs=settings
-    sync()
-    if(current!==image) {
-      current=image
-      const id=++pending, next=new Image()
-      next.onload=()=>{
-        if(disposed||pending!==id)return
-        decoded=next;revision++
-        schedule()
-      }
-      next.onerror=()=>{
-        if(disposed||pending!==id)return
-        decoded=null;grid=null;revision++;schedule()
-      }
+  async function loadImage(image,id){
+    let next
+    // A decoded <img> can still force Chromium to decode the WebP again
+    // on a CPU canvas. A Blob-backed bitmap does that work asynchronously.
+    const prefix='data:image/webp;base64,'
+    if(image.startsWith(prefix)&&image.length<8*1024*1024&&Uint8Array.fromBase64&&window.createImageBitmap){
+      try{
+        const bytes=Uint8Array.fromBase64(image.slice(prefix.length))
+        next=await createImageBitmap(new Blob([bytes],{type:'image/webp'}))
+      }catch{} // Fall through for unsupported decoders.
+    }
+    if(!next&&!disposed&&id===pending){
+      next=new Image()
+      next.decoding='async'
       if(image.startsWith('http://127.0.0.1:'))next.crossOrigin='anonymous'
       next.src=image
+      try{await next.decode()}catch{next=null}
+    }
+    if(disposed||id!==pending){next?.close?.();return}
+    loading=false
+    decoded=next;revision++
+    schedule()
+  }
+  function update(image,settings,rescan=true) {
+    prefs=mistColourPrefs(settings)
+    if(rescan)sync()
+    if(!body.hasAttribute('data-mist'))return
+    if(current!==image){
+      current=image
+      clearSample()
+      loading=true
+      loadImage(image,++pending)
     }
     schedule()
   }
   stronger.addEventListener('change',schedule)
   window.addEventListener('resize',schedule)
-  return {sync,update,webFrame:letters.webFrame,destroy(){
-    letters.destroy()
+  return {sync,update,protect,surfaces:()=>marked.keys(),weakest:()=>palette?.weakest,destroy(){
     disposed=true;pending++
-    clearTimeout(frame)
+    cancelAnimationFrame(frame)
     window.removeEventListener('resize',schedule)
     stronger.removeEventListener('change',schedule)
-    for(const el of marked.keys())untag(el)
+    reset()
     observer.disconnect()
-    delete body.dataset.mistInk
-    body.style.removeProperty('--mg-hue')
-    delete body.dataset.mistSpectrum
-    body.style.removeProperty('--mg-caption')
-    body.style.removeProperty('--mg-caption-map')
-    decoded=grid=null
+    decoded=grid=profile=null
   }}
 }

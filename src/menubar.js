@@ -289,9 +289,10 @@ function setupMenubar(body,showTheme) {
     enabled=true;host=el;shadow=root;buttons=btns
     skin=document.createElement('style')
     skin.textContent=`
-     [role="menubar"]{border-radius:18px; padding:2px; backdrop-filter:var(--mg-mini);background:var(--mg-map,none) center/100% 100%,var(--mg-control);box-shadow:var(--mg-hairline)}
-     [role="menubar"] button{height:28px;padding-inline:11px;border-radius:15px;font-weight:500;color:var(--mg-ink)}
-     [role="menubar"] button:is(:hover,[aria-expanded=true]){background:var(--mg-pressed);box-shadow:inset 0 1px #ffffff47}
+     [role="menubar"]{padding:2px;background:none;box-shadow:none;backdrop-filter:none}
+     [role="menubar"] button{height:28px;padding-inline:11px;border-radius:7px;font-weight:600;color:var(--mg-title-ink,var(--mg-ink));background:none}
+     [role="menubar"] button:is(:hover,[aria-expanded=true]){background:color-mix(in srgb,currentColor 12%,transparent)}
+     [role="menubar"] button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
      @media(prefers-reduced-motion:no-preference){[role="menubar"] button{transition:background-color .16s,scale .2s}button:active{scale:.96}}`
     shadow.append(skin)
     shadow.addEventListener('pointerdown',down,true)

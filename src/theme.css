@@ -1,4 +1,22 @@
-/* Mist • local tones are inherited by the host's original controls. */
+/* The frame fills the entire document. Its dimmer is local to that paint
+   layer, not an inherited variable on every chat node. */
+@property --mist-fog {syntax:"<number>";inherits:false;initial-value:.1}
+@property --mg-density {syntax:"<number>";inherits:false;initial-value:.12}
+@property --mg-pane-factor {syntax:"<number>";inherits:false;initial-value:.03672}
+@property --mg-side-factor {syntax:"<number>";inherits:false;initial-value:.0705}
+@property --mg-layer-blur {syntax:"<length>";inherits:false;initial-value:28px}
+@property --mg-layer-white {syntax:"<number>";inherits:false;initial-value:.1}
+@property --mg-layer-saturation {syntax:"<percentage>";inherits:false;initial-value:129%}
+@property --mg-layer-mini {syntax:"<percentage>";inherits:false;initial-value:143%}
+/* Forward only to the surface that paints the glass, not to the message tree. */
+#mist-media::after,body[data-mist] [data-shortcut-modal=settings]::before{--mist-fog:inherit}
+body[data-mist] [data-mist-zone]::before{
+ --mg-density:inherit;--mg-pane-factor:inherit;--mg-side-factor:inherit;
+ --mg-layer-blur:inherit;--mg-layer-white:inherit;--mg-layer-saturation:inherit;--mg-layer-mini:inherit;
+ --mist-blur:var(--mg-layer-blur);--mist-glass-opacity:var(--mg-layer-white);
+ --mist-pane-saturation:var(--mg-layer-saturation);--mist-mini-saturation:var(--mg-layer-mini)
+}
+/* Host controls inherit one family and polarity across the whole window. */
 body[data-mist], body[data-mist] [data-mist-ink="light"] {
  --mg-ink:#f9fcff; --mg-sub:#e0edf6; --mg-quiet:#d4e6f0;
  --mg-link:#a7e4ff; --mg-accent:hsl(var(--mg-hue,202) 84% 73%); --mg-on:#06293e;
@@ -13,7 +31,6 @@ body[data-mist], body[data-mist] [data-mist-ink="light"] {
  --mg-control:rgb(230 250 255/.12); --mg-reading:rgb(4 20 34/.16);
  --mg-tint:rgb(106 195 255/.155); --mg-focus:#9cdfff;
  --mg-floating:rgb(7 23 39/.68); --mg-solid:#152a3b;
- --mg-text-shadow:0 1px 3px rgb(0 10 20/.19);
  --mg-scheme:dark;--mg-level-l:87%;--mg-level-c:.105;
 }
 body[data-mist][data-mist-ink="dark"], body[data-mist] [data-mist-ink="dark"] {
@@ -30,10 +47,9 @@ body[data-mist][data-mist-ink="dark"], body[data-mist] [data-mist-ink="dark"] {
  --mg-control:rgb(255 255 255/.43); --mg-reading:rgb(249 252 255/.12);
  --mg-tint:rgb(154 211 255/.45); --mg-focus:#0066ca;
  --mg-floating:rgb(245 250 255/.73); --mg-solid:#f2f8fd;
- --mg-text-shadow:none; --mg-scheme:light;--mg-level-l:42%;--mg-level-c:.165;
+ --mg-scheme:light;--mg-level-l:42%;--mg-level-c:.165;
 }
-/* OKLCH hue stops. The controls inherit the same palette, while local ink
-   contrast remains independent in the portal and in the composer. */
+/* OKLCH hue stops for the model controls. */
 body[data-mist] {--mg-h0:176;--mg-hue-origin:189;--mg-hue-step:35}
 body[data-mist-spectrum=sun] {--mg-h0:88;--mg-hue-origin:81;--mg-hue-step:-27}
 body[data-mist-spectrum=jade] {--mg-h0:134;--mg-hue-origin:147;--mg-hue-step:33}
@@ -157,15 +173,6 @@ body[data-mist-contrast],body[data-mist-contrast] [data-mist-zone] {
  --mg-floating:rgb(var(--mg-rgb)/.85); --mg-rule:rgb(var(--mg-inv)/.24);
 }
 body[data-mist] > span[style*="visibility: hidden"][style*="--dsw-specific-sidebar-fill"] {color:var(--mg-caption,var(--mg-ink))!important}
-/* Match the foreground used by the OS-drawn controls without covering their hit targets. */
-html:not([data-fullscreen]) body[data-mist]:has(>[data-windows-menu]) [data-shell-overlay]::after {
- content:"";position:absolute;right:0;top:4px;pointer-events:none;
- width:clamp(120px,calc(100% - env(titlebar-area-width,calc(100% - 138px))),190px);
- height:calc(env(titlebar-area-height,40px) - 8px);border-radius:18px;
- background:var(--mg-caption-map,none) center/100% 100%,#ffffff0b;
- box-shadow:inset 0 1px #ffffff2e,inset 0 0 0 1px #ffffff18;
- backdrop-filter:var(--mg-mini)
-}
 body[data-mist] [data-slot="root"] > [class*="_frame"] {
  background:linear-gradient(rgb(0 7 13/var(--mist-fog)),rgb(0 7 13/var(--mist-fog))),var(--mist-wall) center/cover no-repeat #123443!important;
 }
@@ -177,7 +184,7 @@ body[data-mist] [data-slot=root] [class*="_centerCol"]{overflow:visible}
 body[data-mist] :is([data-mist-zone=sidebar],[data-mist-zone=reading],[data-mist-zone=page],[data-mist-zone=right]) {
  isolation:isolate; position:relative; box-sizing:border-box;
  border-radius:var(--mg-round); background:none!important;
- box-shadow:var(--mg-depth)!important; color:var(--mg-ink); text-shadow:var(--mg-text-shadow);
+ box-shadow:var(--mg-depth)!important; color:var(--mg-ink); text-shadow:none;
 }
 body[data-mist] :is([data-mist-zone=sidebar],[data-mist-zone=reading],[data-mist-zone=page],[data-mist-zone=right])::before{
  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
@@ -195,12 +202,18 @@ body[data-mist] [data-mist-zone=sidebar]::before {
 body[data-mist] [data-sidebar-collapsed] [data-mist-zone=sidebar]{margin:0;width:100%!important;height:100%!important;padding:0;box-shadow:none!important}
 body[data-mist] [data-sidebar-collapsed] [data-mist-zone=sidebar]::before{display:none}
 body[data-mist] [data-sidebar-drawer] [data-mist-zone=sidebar]::before {background:var(--mg-shine),var(--mg-floating);backdrop-filter:var(--mg-pop)}
-body[data-mist] :is([data-windows-menu],[data-sidebar-toggle]){
- color:var(--mg-ink)!important; text-shadow:var(--mg-text-shadow);
- background:var(--mg-map,none) center/100% 100%,var(--mg-track)!important;
- border-radius:99px!important;backdrop-filter:var(--mg-mini);
+/* Leave the draggable title strip clear, including while media is playing. */
+body[data-mist] :is([data-windows-menu],[data-sidebar-toggle]),body[data-mist] [data-slot=sidebar] [data-sidebar-toggle]{
+ color:var(--mg-title-ink,var(--mg-ink))!important;text-shadow:none;
+ background:none!important;backdrop-filter:none!important;box-shadow:none!important
 }
-body[data-mist] [data-windows-menu]{background:transparent!important;backdrop-filter:none}
+body[data-mist] [data-windows-menu]{
+ --dsw-alias-label-secondary:var(--mg-title-ink,var(--mg-ink))!important;
+ --dsw-alias-label-primary:var(--mg-title-ink,var(--mg-ink))!important
+}
+body[data-mist] [data-slot=sidebar] [data-sidebar-toggle]:is(:hover,:focus-visible){
+ background:color-mix(in srgb,currentColor 12%,transparent)!important
+}
 body[data-mist] [data-slot=sidebar] :is([class*="_panelList"],[class*="_brandIdentity"],[class*="_sectionHeader"],[class*="_projectRow"],[class*="_scrollFade"]){background:transparent!important;box-shadow:none!important}
 body[data-mist] [data-slot=sidebar] :is([class*="_brand"],[class*="_indicator"],[class*="_title"],[data-row-key],[class*="_sectionLabel"],[class*="_iconButton"],[class*="_searchButton"],[class*="_newSession"],[class*="_trigger"],[class*="_panelRow"]){color:var(--mg-ink)!important}
 body[data-mist] [data-slot=sidebar] [class*="_panelRow"]{height:36px;gap:10px;border-radius:20px}
@@ -232,7 +245,7 @@ body[data-mist] [data-mist-zone=page] button:is([class$="_createMore"],[class*="
  background:var(--mg-shine),var(--mg-tint)!important;color:var(--mg-ink)!important;box-shadow:var(--mg-hairline)
 }
 body[data-mist] [data-plugin-toolbar]{flex-wrap:nowrap!important;min-width:max-content;background:transparent!important;box-shadow:none}
-body[data-mist] :is([class$="_cards"]>[class*="_card"],[class$="_recommendationGrid"] button[class*="_recommendation"],[data-sidebar-right-guide-entry],[data-sidebar-right-guide] [class*="_entryCell"] button,[data-sidebar-right-guide] button[class*="_entry"]){
+body[data-mist] :is([class$="_cards"]>[class*="_card"],[class$="_recommendationGrid"] button[class*="_recommendation"],[data-sidebar-right-guide-entry],[data-sidebar-right-guide] button[class*="_entry"]){
  border-radius:18px;background:var(--mg-soft),var(--mg-card)!important;box-shadow:var(--mg-hairline);backdrop-filter:var(--mg-mini);border-color:transparent!important
 }
 body[data-mist] :is([class$="_cards"]>[class*="_card"],[class$="_recommendationGrid"] button,[data-sidebar-right-guide] button):hover{background-color:var(--mg-hov)!important}

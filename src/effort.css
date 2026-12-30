@@ -44,7 +44,7 @@ body[data-mist] [data-mist-strength] {
 body[data-mist] [data-model-menu][data-mist-strength]:not([data-mist-strength=neutral]) [data-mist-effort-cell] [class*="_cellValue"],
 body[data-mist] [data-slot="conversation.input.model"] button:not(:disabled) > [data-mist-strength] {
   font-weight:600;color:oklch(var(--mg-level-l) var(--mg-level-c) var(--mg-end));
-  text-shadow:var(--mg-text-shadow);
+  text-shadow:none;
 }
 body[data-mist] [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup=menu]:not(:disabled) {
   --dsw-alias-button-info-fill:var(--mg-link);

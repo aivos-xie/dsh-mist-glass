@@ -57,6 +57,10 @@ def main():
             result.update(probe(p,dict(nav=('[data-shortcut-modal=settings] nav','ink'),description=('.x_card','sub'),selector=('.x_selector','ink'))))
             p.evaluate("""()=>{document.querySelector('[data-shortcut-modal=settings]').hidden=true;document.querySelector('[data-phase=active]').dataset.phase='hero'}""")
             result.update(probe(p,dict(title=('.x_headline','ink'),home=('[data-composer-card]','sub'))))
+            if name=='stripe':
+                for precision in (0,2):
+                    p.locator(f'[data-precision="{precision}"]').evaluate('e=>e.click()')
+                    result['title-'+str(precision)]=probe(p,dict(title=('.x_headline','ink')))['title']
             p.evaluate("document.querySelector('[data-phase=hero]').dataset.phase='active'")
             summary[name]=result
             print(name,result,flush=True)

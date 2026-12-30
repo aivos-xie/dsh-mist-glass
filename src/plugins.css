@@ -1,0 +1,97 @@
+body[data-mist] [data-mist-zone=page]{--mg-page-density:var(--mg-density)}
+/* Keep large lists cheap. Their parent pane already samples the wallpaper.
+   Only overlapping surfaces and the selected tab need a local backdrop. */
+body[data-mist] :is(
+ [data-dsh-market-root] :is([class$="_card"],[class*="_card "],[class$="_recentTile"]),
+ [data-plugin-tab="discover"] [data-market-entry],
+ .dshpp-page :is(.dshpp-card,section.dshpp-panel,.dshpp-hero,.dshpp-health,.dshpp-sw,.dshpp-flow),
+ .q2-studio :is(.q2-reference,.q2-effect-section,.q2-preview-stage),
+ .bt-pane .bt-set-card
+){
+ border-radius:17px;
+ border-color:var(--mg-rule);
+ background:var(--mg-soft),rgb(var(--mg-frost-rgb)/calc(.12 + .36 * var(--mg-page-density,.12)));
+ box-shadow:inset 0 1px 0 var(--mg-glint),inset 0 0 0 1px var(--mg-rule),0 3px 8px #00132609;
+}
+body[data-mist] .dshpp-page .dshpp-sw.is-on{
+ box-shadow:inset 3px 0 var(--mg-focus),var(--mg-hairline)
+}
+body[data-mist] .dshpp-page{
+ --dshpp-ok:var(--mg-success);--dshpp-bad:var(--mg-error);--dshpp-warn:var(--mg-warn);
+ --pg-ok:var(--mg-success);--pg-warn:var(--mg-warn)
+}
+body[data-mist] .dshpp-page .dshpp-tile{
+ border-radius:12px;background:var(--mg-track);border-color:var(--mg-rule)
+}
+/* Follow each plugin's selection state. Keep the original buttons, hit areas,
+   scroll containers, action colours and keyboard behaviour. */
+body[data-mist] :is(
+ [data-dsh-market-root] button:is([class$="_tab"],[class*="_tab "]),
+ .dshpp-page .dshpp-page-tabs button,.dshpp-native .dshpp-native-nav button,
+ .q2 .q2-nav button[aria-pressed],.q2 .q2-segment button
+){
+ border-radius:999px;corner-shape:round;border-bottom-color:transparent;
+}
+body[data-mist] .q2 .q2-nav button[aria-pressed]{
+ padding-inline:.55em;margin-inline:-.32em
+}
+body[data-mist] .q2 .q2-segment{border-radius:999px;background:var(--mg-track)}
+body[data-mist] :is(
+ [data-dsh-market-root] button[class*="_tab "][class$="_on"],
+ .dshpp-page .dshpp-page-tabs button[aria-selected=true],
+ .dshpp-native .dshpp-native-nav button[aria-pressed=true],
+ .q2 :is(.q2-nav,.q2-segment) button[aria-pressed=true]
+){
+ color:var(--mg-ink);background:var(--mg-shine),color-mix(in srgb,var(--mg-tint) 70%,transparent);
+ box-shadow:var(--mg-edge),var(--mg-lift),inset 0 -1px 3px #c3ecff24;backdrop-filter:var(--mg-pane);
+}
+@media(prefers-reduced-motion:no-preference){
+ body[data-mist] :is(
+  [data-dsh-market-root] button:is([class$="_tab"],[class*="_tab "]),
+  .dshpp-page .dshpp-page-tabs button,.dshpp-native .dshpp-native-nav button,
+  .q2 .q2-nav button[aria-pressed],.q2 .q2-segment button
+ ){
+  transition:background-color .16s,color .16s,box-shadow .2s,scale .27s cubic-bezier(.22,1.38,.31,1);
+ }
+ body[data-mist] :is(
+  [data-dsh-market-root] button:is([class$="_tab"],[class*="_tab "]),
+  .dshpp-page .dshpp-page-tabs button,.dshpp-native .dshpp-native-nav button,
+  .q2 .q2-nav button[aria-pressed],.q2 .q2-segment button
+ ):enabled:active{scale:.97 .94;transition-duration:.09s}
+}
+body[data-mist] [data-dsh-market-root] button[class*="_tab "][class$="_on"]::after,
+body[data-mist] .q2 .q2-nav button[aria-pressed=true]::after{content:none}
+@media(hover:hover){
+ body[data-mist] :is(
+  [data-dsh-market-root] :is([class$="_card"],[class*="_card "],[class$="_recentTile"]),
+  [data-plugin-tab="discover"] [data-market-entry],
+  .dshpp-page .dshpp-page-tabs button:enabled:not([aria-selected=true]),
+  .dshpp-native .dshpp-native-nav button:enabled:not([aria-pressed=true]),
+  .q2 .q2-nav button:enabled[aria-pressed=false]
+ ):hover{color:var(--mg-ink);background:var(--mg-soft),var(--mg-hov);box-shadow:var(--mg-hairline)}
+}
+/* A transparent base is fine on the page, but not over scrolling content.
+   The market sets sticky colours inline, so target its stuck state directly. */
+body[data-mist] [data-dsh-market-root] :is([data-dshm-stuck=true],[class$="_stickyHead"]){
+ background:var(--mg-floating)!important;backdrop-filter:var(--mg-pop);box-shadow:0 1px var(--mg-rule)
+}
+body[data-mist] :is(
+ [data-dsh-market-root][data-dsh-market-fullscreen=true],
+ [data-dsh-market-root] [class$="_opPanel"],
+ .dshpp-scope-dialog,.q2 .q2-overlay,.q2 .q2-confirm,.q2-tooltip-layer
+){
+ background:var(--mg-shine),rgb(var(--mg-frost-rgb)/.88);color:var(--mg-ink);
+ border-color:var(--mg-rule);box-shadow:var(--mg-edge),var(--mg-depth);
+ backdrop-filter:var(--mg-pop)
+}
+/* DS Bot defines its tokens on body. Rebind only inside its two drawers,
+   leaving its own branding, QR codes, images and message colours untouched. */
+body[data-mist] :is(.bt-pane,.bt-panel){
+ --bt-ink:var(--mg-ink);--bt-ink-2:var(--mg-sub);--bt-ink-3:var(--mg-quiet);
+ --bt-line:var(--mg-rule);--bt-line-2:var(--mg-stroke);--bt-line-weak:var(--mg-rule);
+ --bt-main:var(--mg-solid);--bt-card:var(--mg-solid);--bt-hover:var(--mg-hov);
+ --bt-active:var(--mg-pressed);--bt-bubble:var(--mg-ui);--bt-tag-bg:var(--mg-control);
+ --bt-tag-ink:var(--mg-sub);--bt-glass-rim:var(--mg-stroke);
+ background:var(--mg-soft),var(--mg-floating);backdrop-filter:var(--mg-pop);
+ box-shadow:var(--mg-edge),var(--mg-depth)
+}

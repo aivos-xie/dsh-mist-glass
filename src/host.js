@@ -7,8 +7,9 @@ import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {createHash,randomUUID} from 'node:crypto'
 export const name='dsh-mist-glass', inject=['webServer']
-const mime={html:'text/html',htm:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',avif:'image/avif',bmp:'image/bmp',svg:'image/svg+xml',woff:'font/woff',woff2:'font/woff2',ttf:'font/ttf',otf:'font/otf',mp4:'video/mp4',m4v:'video/mp4',webm:'video/webm',ogv:'video/ogg',wasm:'application/wasm',txt:'text/plain'}
+const mime={html:'text/html',htm:'text/html',css:'text/css',ico:'image/x-icon',js:'text/javascript',mjs:'text/javascript',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',avif:'image/avif',bmp:'image/bmp',svg:'image/svg+xml',woff:'font/woff',woff2:'font/woff2',ttf:'font/ttf',otf:'font/otf',mp4:'video/mp4',m4v:'video/mp4',webm:'video/webm',ogv:'video/ogg',wasm:'application/wasm',txt:'text/plain'}
 const typeOf=f=>Object.hasOwn(mime,path.extname(f).slice(1).toLowerCase())?mime[path.extname(f).slice(1).toLowerCase()]:''
+const sceneAsset=/\.(?:json|tex(?:-json)?|mdl|mtl|obj|fbx|vert|frag|glsl|h|tga|png|jpe?g|webp|gif|bmp|avif|otf|ttf|woff2?|mp4|webm|wav|ogg|mp3|bin|vtx|vvd)$/i
 async function libraries(){
  const roots=new Set([path.join(process.env['ProgramFiles(x86)']||'C:/Program Files (x86)','Steam'),path.join(os.homedir(),'.local/share/Steam'),path.join(os.homedir(),'Library/Application Support/Steam')])
  if(process.platform==='win32')try{
@@ -31,9 +32,39 @@ async function child(root,rel){
  if(!f.startsWith(root+path.sep))throw Error()
  return f
 }
-async function catalogue(grants,origin,tokens){
- const items=[],seen=new Set()
- for(const lib of await libraries())for(const folder of ['workshop/content/431960','common/wallpaper_engine/projects/myprojects','common/wallpaper_engine/projects/defaultprojects']){
+async function projectResource(item,rel){
+ try{return await child(item.base,rel)}catch(e){
+  // Built-in effects and textures are shared by loose projects. Keep this
+  // capability separate from Web pages, and confined to WE's assets folder.
+  if(item.scene&&item.assets&&/^(effects|fonts|materials|models|particles|shaders)\//i.test(rel)&&sceneAsset.test(rel))
+   return child(item.assets,rel)
+  // Some projects load a module's relative images from the document root.
+  // Use a unique published image; never guess among modules or remap scripts.
+  if(!item.web||!/^img\/[\w .\/-]+\.(png|jpe?g|webp|gif)$/i.test(rel)||rel.includes('..'))throw e
+  const modules=await child(item.base,'modules')
+  let match
+  for(const d of await fs.readdir(modules,{withFileTypes:true})){
+   if(!d.isDirectory())continue
+   let image
+   try{image=await child(modules,d.name+'/release/'+rel)}catch{continue}
+   if(match)throw e
+   match=image
+  }
+  if(!match)throw e
+  return match
+ }
+}
+async function catalogue(origin,previous){
+ const items=[],seen=new Set(),grants=new Map(),tokens=new Map()
+ function tokenFor(file){
+  const token=tokens.get(file)||previous.get(file)||randomUUID()
+  tokens.set(file,token)
+  return token
+ }
+ const dirs=await libraries()
+ let assets
+ for(const dir of dirs)try{assets=await child(dir,'common/wallpaper_engine/assets');break}catch{}
+ for(const lib of dirs)for(const folder of ['workshop/content/431960','common/wallpaper_engine/projects/myprojects','common/wallpaper_engine/projects/defaultprojects']){
   let root,dirs
   try{root=await fs.realpath(path.join(lib,folder));dirs=await fs.readdir(root,{withFileTypes:true})}catch{continue}
   for(const dir of dirs)if(dir.isDirectory())try{
@@ -47,10 +78,10 @@ async function catalogue(grants,origin,tokens){
    if(!['video','web','scene','image'].includes(kind))continue
    const id=createHash('sha256').update(base).digest('hex').slice(0,24)
    const grant=(file,web=false)=>{
-    const token=tokens.get(file)||randomUUID();tokens.set(file,token)
-    grants.set(token,{base,file,web,props:web?p.general?.properties:undefined})
+    const token=tokenFor(file)
     const rel=path.relative(base,file).split(path.sep).map(encodeURIComponent)
     if(web)rel[rel.length-1]=''
+    grants.set(token,{base,file,web,entry:web?rel.join('/'):undefined,props:web?p.general?.properties:undefined})
     return origin+'/'+token+'/'+rel.join('/')
    }
    let poster=''
@@ -58,27 +89,51 @@ async function catalogue(grants,origin,tokens){
     const thumb=await child(base,p.preview)
     if(/^image\/(jpeg|png|webp|avif|gif|bmp)$/.test(typeOf(thumb)))poster=grant(thumb)
    }catch{}
-   let url=poster
-   if(kind!=='scene'){
+   let url=poster,scene
+   if(kind==='scene'){
+    for(const rel of [p.file||'scene.json','scene.pkg'])try{
+     if(!/\.(?:json|pkg)$/i.test(rel)||/^project\.json$/i.test(rel))continue
+     const file=await child(base,rel)
+     if(!(await fs.stat(file)).isFile())continue
+     const entry=path.relative(base,file).split(path.sep).join('/')
+     scene={entry,packed:/\.pkg$/i.test(entry)}
+     const token=tokenFor(manifest)
+     grants.set(token,{base,file,scene,assets})
+     url=origin+'/'+token+'/'
+     break
+    }catch{}
+   }else{
     const f=await child(base,p.file)
     if(!(await fs.stat(f)).isFile()||!(kind==='web'?typeOf(f)==='text/html':typeOf(f).startsWith(kind+'/')))continue
     url=grant(f,kind==='web')
    }
-   if(url)items.push({id,kind,title:String(p.title||dir.name).slice(0,120),poster,url})
+   if(url)items.push({id,kind,title:String(p.title||dir.name).slice(0,120),poster,url,scene})
   }catch{}
  }
- return items
+ return {items,grants,tokens}
 }
 async function serve(req,res,grants,origin){
  const fail=code=>{res.statusCode=code;res.end()}
- if(req.headers.host!==origin.slice(7)||!['GET','HEAD'].includes(req.method))return fail(403)
+ if(req.headers.host!==origin.slice(7)||!['GET','HEAD','OPTIONS'].includes(req.method))return fail(403)
  const [,key,...parts]=req.url.split('?')[0].split('/')
  const item=grants.get(key)
  if(!item)return fail(404)
- const entry=item.web&&parts.at(-1)===''
- const f=await child(item.base,entry?path.relative(item.base,item.file):decodeURIComponent(parts.join('/')))
- const type=typeOf(f)
- if(!type||(!item.web&&item.file!==f))return fail(404)
+ if(req.method==='OPTIONS'){
+  if(!(item.web||item.scene)||req.headers.origin!=='null'||!['GET','HEAD'].includes(req.headers['access-control-request-method']))return fail(403)
+  res.setHeader('Access-Control-Allow-Origin','null')
+  res.setHeader('Access-Control-Allow-Methods','GET, HEAD')
+  res.setHeader('Access-Control-Allow-Headers','X-Requested-With, Content-Type, Range')
+  return fail(204)
+ }
+ const entry=item.web&&parts.join('/')===item.entry
+ const rel=entry?path.relative(item.base,item.file):decodeURIComponent(parts.join('/'))
+ if(item.scene){
+  res.setHeader('Access-Control-Allow-Origin','*')
+  if(rel!=='project.json'&&rel!==item.scene.entry&&(item.scene.packed||!sceneAsset.test(rel)))return fail(404)
+ }
+ const f=await projectResource(item,rel)
+ const type=item.scene?'application/octet-stream':typeOf(f)
+ if(!type||(!item.web&&!item.scene&&item.file!==f))return fail(404)
  const stat=await fs.stat(f)
  if(!stat.isFile())return fail(404)
  res.setHeader('Content-Type',type)
@@ -95,9 +150,7 @@ async function serve(req,res,grants,origin){
   if(stat.size>8388608)return fail(413)
   const html=await fs.readFile(f,'utf8')
   res.setHeader('Content-Type','text/html; charset=utf-8')
-  const script=mistWebScript(item.props)
-  const head=/<head(?:\s[^>]*)?>/i
-  res.end(head.test(html)?html.replace(head,m=>m+script):'<!doctype html>'+script+html)
+  res.end(mistHostedWeb(html,item.props))
   return
  }
  const size=stat.size
@@ -106,7 +159,7 @@ async function serve(req,res,grants,origin){
  if(req.headers.range){
   const m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range)
   if(m){start=m[1]?Number(m[1]):Math.max(0,size-Number(m[2]));if(m[1]&&m[2])end=Math.min(end,Number(m[2]))}
-  if(!m||start>end){res.setHeader('Content-Range','bytes */'+size);return fail(416)}
+  if(!m||(!m[1]&&!m[2])||start>end){res.setHeader('Content-Range','bytes */'+size);return fail(416)}
   res.statusCode=206;res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+size)
  }
  res.setHeader('Content-Length',end-start+1)
@@ -117,7 +170,7 @@ async function serve(req,res,grants,origin){
 }
 export function apply(ctx){
  ctx.effect(()=>{
-  const grants=new Map(),tokens=new Map()
+  let grants=new Map(),tokens=new Map()
   let origin='',scanning,closed=false
   const server=http.createServer((req,res)=>serve(req,res,grants,origin).catch(()=>{res.statusCode=404;res.end()}))
   const ready=new Promise(resolve=>{
@@ -131,12 +184,18 @@ export function apply(ctx){
    }
    try{
     if(!await ready||closed)throw Error()
-    scanning??=catalogue(grants,origin,tokens).finally(()=>scanning=null)
+    // Do not drop active resources mid-scan. Publish only the completed
+    // catalogue and retire grants for projects no longer in the library.
+    scanning??=catalogue(origin,tokens).then(next=>{
+     if(closed)throw Error()
+     grants=next.grants;tokens=next.tokens
+     return next.items
+    }).finally(()=>scanning=null)
     const list=await scanning
     res.setHeader('Content-Type','application/json')
     res.end(JSON.stringify(list))
    }catch{res.statusCode=503;res.end()}
   }})
-  return ()=>{closed=true;unregister?.();server.close();server.closeAllConnections();grants.clear()}
+  return ()=>{closed=true;unregister?.();server.close();server.closeAllConnections();grants.clear();tokens.clear()}
  },'Mist wallpaper library')
 }

@@ -1,17 +1,13 @@
 function start(ctx){
  const body=document.body,style=document.createElement('style'),open=document.createElement('button'),panel=document.createElement('dialog')
- const key='dsh.mist.v2',defaults={media:"",clarity:88,enabled:true,index:0,blur:28,fog:10,saturation:170,white:10,edge:22,refraction:15,dispersion:.85,lens:true,ink:'auto',contrast:false,menus:true}
+ const key='dsh.mist.v2',defaults={media:"",cardShadow:45,cardClear:92,cardBlur:3,clarity:88,enabled:true,index:0,blur:28,fog:10,saturation:170,white:10,edge:22,refraction:15,dispersion:.85,lens:true,ink:'auto',family:'auto',mode:'standard',type:'clear',contrast:false,menus:true,sceneFps:30,sceneScripts:true,followPointer:false,darkTone:'#233370',lightTone:'#bff3ec',precision:1,coverage:95,point:null}
  const names=['深海','流沙','晴川','青岚','冰绡','绯缎','暮霞','潮汐','我的图片']
  let lastImage='',lastCustom=null
- let prefs={...defaults},custom='',alive=true,frame=0,db,settingsModal=null,settingsNav=null,settingsOptions=null,settingsEntry=null,settingsNavHook=null,settingsActive=false,settingsFrame=0
+ const prefs=mistInitialPreferences(key,defaults)
+ let custom='',alive=true,frame=0,db,settingsModal=null,settingsNav=null,settingsOptions=null,settingsEntry=null,settingsNavHook=null,settingsActive=false,settingsFrame=0
  let savedNav=[],savedPages=[]
- try{const prev=JSON.parse(localStorage.getItem('dsh.mist.v1'))
- if(!localStorage.getItem(key)&&prev?.index===6){prefs.index=8;prefs.fog=32}
- const v=JSON.parse(localStorage.getItem(key));if(v&&Number.isInteger(v.index)&&v.index>=0&&v.index<=8&&v.blur>=4&&v.blur<=52&&v.fog>=0&&v.fog<=90)Object.assign(prefs,v)}catch{}
- if(!['auto','dark','light'].includes(prefs.ink))prefs.ink='auto'
- for(const [k,min,max] of [['clarity',0,100],['blur',4,52],['fog',0,90],['saturation',100,240],['white',0,30],['edge',4,48],['refraction',0,32],['dispersion',0,2]])
-  if(!Number.isFinite(prefs[k])||prefs[k]<min||prefs[k]>max)prefs[k]=defaults[k]
  const lenses=new Map(),reduce=matchMedia('(forced-colors: active), (prefers-reduced-transparency: reduce)')
+ const preferContrast=matchMedia('(prefers-contrast: more)')
  const tones=createContrast(body)
  style.id='mist-styles'
  style.textContent=css
@@ -20,17 +16,51 @@ function start(ctx){
  open.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="5"/><circle cx="9" cy="10" r="2"/><path d="m4 17 4-3 3 2 5-6 5 6"/></svg>'
  panel.id='mist-panel';panel.setAttribute('aria-label','雾境主题')
  panel.innerHTML=`<header><div><small class="caption"></small><strong class="current"></strong></div>
+ <button id="mg-peek" type="button" title="按住查看会话效果，松开返回设置"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>按住预览</button>
  <button aria-label="关闭" id="close"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button></header>
  <nav aria-label="主题选项"><button data-tab="wall" aria-controls="wall" aria-pressed="true">壁纸</button><button data-tab="glass" aria-controls="glass" aria-pressed="false">玻璃</button></nav>
  <section id="wall">${libraryMarkup}<div class="grid"><button class="import"></button></div>
  <input hidden id="mist-image" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp">
- <button id="remove" hidden>移除本地图片</button><small class="mg-credit">壁纸功能参考 <a href="https://github.com/elysia395/dsh-wallpaper-engine" target="_blank" rel="noopener noreferrer">elysia395 / dsh-wallpaper-engine</a> · MIT</small></section>
+ <button id="remove" hidden>移除本地图片</button><small class="mg-credit">壁纸与配色参考 <a href="https://github.com/elysia395/dsh-wallpaper-engine" target="_blank" rel="noopener noreferrer">elysia395 / dsh-wallpaper-engine</a> · MIT<br>场景渲染采用 <a href="https://github.com/oneincase/webwallgl" target="_blank" rel="noopener noreferrer">oneincase / WebWallGL</a> · MIT<br>媒体解析采用 <a href="https://github.com/Vanilagy/mediabunny/tree/533c857a313b15f98af24ad916eeda27204c38ce" target="_blank" rel="noopener noreferrer">Mediabunny（源码）</a> · MPL 2.0</small></section>
  <section id="glass" hidden>
- <div class="ink-title">文字颜色</div>
+ <div class="mg-type-line">文字强调
+  <div class="mg-type" role="group" aria-label="文字强调">
+   <button type="button" data-type="normal" title="保留应用字号与字重">标准</button>
+   <button type="button" data-type="clear" title="正文增大 1 像素，突出标题与导航">醒目</button>
+   <button type="button" data-type="bold" title="正文增大 2 像素并加粗">加粗</button>
+  </div>
+ </div>
+ ${mistPaletteMarkup()}
+ <p id="mg-mode-note" aria-live="polite"></p>
+ <div id="mg-example"><b>山海之间</b><span>正文示例</span><span>辅助文字</span><span>链接</span><code id="mg-hex"></code></div>
+ <div class="mg-sampling">
+  <div class="mg-type-line"><div>采样精度<small id="mg-sample-count"></small></div>
+   <div class="mg-type" role="group" aria-label="采样精度" aria-describedby="mg-sample-count">
+    <button type="button" data-precision="0" title="取较少的点，缩短计算时间">轻量</button>
+    <button type="button" data-precision="1">均衡</button>
+    <button type="button" data-precision="2" title="更细致地识别小块明暗变化">精细</button>
+   </div>
+  </div>
+  <label>保护范围<input type="range" id="coverage" min="0" max="100" step="1" aria-label="采样点保护范围" aria-describedby="mg-coverage-note"><output for="coverage"></output></label>
+  <p id="mg-coverage-note"></p>
+  <details id="mg-point">
+   <summary>取色点 <span id="mg-position"></span></summary>
+   <button type="button" id="mg-picker" disabled aria-label="在壁纸上选择取色点" aria-describedby="mg-select-note">
+    <canvas id="mg-sample-image" aria-hidden="true"></canvas><i hidden></i>
+   </button>
+   <div class="mg-point-row"><p id="mg-select-note">点击或用方向键选择色相。整页文字跟随这个颜色，明暗仍按全图判断。</p>
+    <button type="button" id="mg-full">全图取色</button>
+   </div>
+  </details>
+ </div>
+ <div class="ink-title">字色明暗</div>
  <div class="ink-choice" role="group" aria-label="文字颜色">
   <button data-ink="auto" aria-pressed="true">自动</button><button data-ink="dark" aria-pressed="false">深色字</button><button data-ink="light" aria-pressed="false">浅色字</button>
  </div>
- <p id="ink-note">按字下方的壁纸明暗自动选色，随滚动和视频更新。</p>
+ <p id="ink-note">切换壁纸后，整页文字一起换色。</p>
+ <label>输入框通透度<input type="range" id="cardClear" min="0" max="100"><output></output></label>
+ <label>输入框磨砂<input type="range" id="cardBlur" min="0" max="40"><output></output></label>
+ <label>悬浮阴影<input type="range" id="cardShadow" min="0" max="100"><output></output></label>
  <label>面板通透度<input type="range" id="clarity" min="0" max="100"><output></output></label>
  <label>背景压暗<input type="range" id="fog" min="0" max="90"><output></output></label>
  <label>模糊半径<input type="range" id="blur" min="4" max="52"><output></output></label>
@@ -46,7 +76,26 @@ function start(ctx){
  <button id="reset">恢复默认</button></section><div role="status"></div>`
  body.append(panel)
  const $=s=>panel.querySelector(s),status=$('[role=status]'),file=$('#mist-image')
- const toggles=['enabled','lens','menus','contrast']
+ const toggles=['enabled','lens','menus','contrast','sceneScripts','followPointer']
+ const peek=$('#mg-peek')
+ const endPreview=()=>body.removeAttribute('data-mist-preview')
+ peek.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  peek.setPointerCapture(e.pointerId)
+  body.setAttribute('data-mist-preview','')
+ }
+ peek.onkeydown=e=>{
+  if(e.code==='Space'||e.key==='Enter'){e.preventDefault();body.setAttribute('data-mist-preview','')}
+ }
+ peek.onpointerup=peek.onlostpointercapture=peek.onpointercancel=peek.onkeyup=peek.onblur=endPreview
+ panel.addEventListener('close',endPreview)
+ window.addEventListener('blur',endPreview)
+ $('#mg-scope').onclick=()=>{
+  const id=mistColourKey(prefs)
+  if(Object.hasOwn(prefs.wallColours,id))delete prefs.wallColours[id]
+  else prefs.wallColours[id]=mistValidateColours(prefs,defaults)
+  change({})
+ }
  const effort=setupEffort(ctx)
  const motion=setupMotion(body)
  const menus=setupMenubar(body,()=>open.click())
@@ -56,7 +105,51 @@ function start(ctx){
   }
   panel.dataset.mode=tab.dataset.tab
  }
+ // Auto and colorful are two choices in the same palette. Keep the stored
+ // mode field compatible with earlier previews, including wallpaper overrides.
+ for(const button of panel.querySelectorAll('[data-family]'))button.onclick=()=>{
+  const {family,colourMode}=button.dataset
+  change({family:colourMode?'auto':family,mode:colourMode||'standard'})
+ }
  for(const button of panel.querySelectorAll('[data-ink]'))button.onclick=()=>change({ink:button.dataset.ink})
+ for(const button of panel.querySelectorAll('.mg-type [data-type]'))button.onclick=()=>change({type:button.dataset.type})
+ const precisionButtons=panel.querySelectorAll('[data-precision]')
+ for(const button of precisionButtons)button.onclick=()=>change({precision:Number(button.dataset.precision)})
+ const targetRange=$('#coverage'),picker=$('#mg-picker'),marker=$('#mg-picker i')
+ const clampPoint=v=>Math.max(0,Math.min(100,Math.round(v)))
+ function setPoint(x,y){
+  if(picker.disabled)return
+  change({point:[clampPoint(x),clampPoint(y)]})
+ }
+ picker.onclick=e=>{
+  const rect=picker.getBoundingClientRect()
+  if(!e.detail)return setPoint(50,50)
+  setPoint(100*(e.clientX-rect.left)/rect.width,100*(e.clientY-rect.top)/rect.height)
+ }
+ picker.onkeydown=e=>{
+  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
+  if(!delta)return
+  e.preventDefault()
+  const [x,y]=mistColourPrefs(prefs).point||[50,50],step=e.shiftKey?1:5
+  setPoint(x+step*delta[0],y+step*delta[1])
+ }
+ $('#mg-full').onclick=()=>change({point:null})
+ function showCoverage(value){
+  targetRange.value=value
+  targetRange.style.setProperty('--progress',value+'%')
+  targetRange.nextElementSibling.value=value+'%'
+  targetRange.setAttribute('aria-valuetext',value===0?'关闭局部保护':'目标 '+value+'%')
+  const note=targetRange.disabled?(prefs.clarity===100&&!prefs.contrast&&!preferContrast.matches?
+   '完全通透时不启用局部保护。降低面板通透度后可调。':'增强对比度已接管保护范围。'):
+   value?'目标是让 '+value+'% 的采样点达到文字对比度要求。调低可保留更多壁纸原色。':'已关闭阅读区和侧栏的局部保护，明暗交界处可能较难阅读。'
+  $('#mg-coverage-note').textContent=note
+ }
+ targetRange.oninput=()=>{
+  const value=targetRange.valueAsNumber
+  const target=prefs.wallColours[mistColourKey(prefs)]||prefs
+  if(target.coverage===value)return
+  target.coverage=value;showCoverage(value);persistence.save(true);preview(false,true)
+ }
  panel.onclick=e=>{if(e.target===panel&&!settingsActive){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close()}}
  const tiles=names.map((title,i)=>{
   const b=document.createElement('button');b.className='tile';b.innerHTML='<span>'+title+'</span>'
@@ -64,7 +157,7 @@ function start(ctx){
  })
  function sync(){
   if(!alive)return
-  if(frame)clearTimeout(frame)
+  if(frame)cancelAnimationFrame(frame)
   frame=0
   const place=document.querySelector('[data-slot="settings.launcher"]')?.parentElement
   const parent=place||body
@@ -76,18 +169,23 @@ function start(ctx){
   $('#menus-row').hidden=!menus.sync(on&&prefs.menus)
   tones.sync()
   motion.sync(on)
+  syncPaint(on)
   for(const [el,api] of lenses)if(!el.isConnected||!on||el.closest('[data-mist-effort][hidden]')){api.destroy();lenses.delete(el)}
-  if(on)for(const el of document.querySelectorAll('[data-composer-card],[data-slot="sidebar.session.action"]>button,[data-slot="conversation.hero.agentPreset"] button,[data-sidebar-right-expand],[data-model-menu][data-menu-material] > [class*="_material"],[data-mist-effort]:not([hidden]) .mg-effort-knob')){
+  if(on)for(const el of document.querySelectorAll('[data-composer-card],[data-mist-capsule],[data-slot="sidebar.session.action"]>button,[data-slot="conversation.hero.agentPreset"] button,[data-sidebar-right-expand],[data-model-menu][data-menu-material] > [class*="_material"],[data-mist-effort]:not([hidden]) .mg-effort-knob')){
    if(!lenses.has(el))lenses.set(el,optics.LiquidGlass.mount(el,options(el)))
   }
  }
  function options(el){
+  if(el.hasAttribute('data-mist-capsule'))return {
+   svg:prefs.lens?null:false,blur:Math.min(2,prefs.blur*.055),saturation:prefs.saturation,white:prefs.white,
+   edge:Math.min(10,prefs.edge*.4),refraction:prefs.refraction*.38,dispersion:prefs.dispersion*.32
+  }
   if(el.classList.contains('mg-effort-knob'))return {
    svg:prefs.lens?null:false,blur:Math.min(3,prefs.blur*.08),saturation:prefs.saturation,white:prefs.white,
    edge:Math.min(6,prefs.edge*.28),refraction:prefs.refraction*.28,dispersion:prefs.dispersion*.28
   }
-  const small=el.tagName==='BUTTON'
-  return {svg:prefs.lens?null:false,blur:prefs.blur,saturation:prefs.saturation,white:prefs.white,
+  const small=el.tagName==='BUTTON',card=el.hasAttribute('data-composer-card')
+  return {svg:prefs.lens?null:false,blur:card?prefs.cardBlur:prefs.blur,saturation:prefs.saturation,white:prefs.white,
    edge:small?Math.max(4,prefs.edge*.36):prefs.edge,
    refraction:small?prefs.refraction*.28:prefs.refraction,
    dispersion:small?prefs.dispersion*.35:prefs.dispersion}
@@ -151,6 +249,7 @@ function start(ctx){
   return true
  }
  function leaveSettingsPage(){
+  endPreview()
   if(!settingsActive)return
   if(settingsEntry){settingsEntry.removeAttribute('aria-current');settingsEntry.classList.remove(...[...settingsEntry.classList].filter(c=>c.endsWith('_active')))}
   clearSettingsSelection()
@@ -182,51 +281,203 @@ function start(ctx){
    if(reenter)enterSettingsPage()
   }
  }
+ // Update the touched control synchronously. Keep filter geometry and
+ // wallpaper analysis out of the high-frequency input event path.
+ const ranges=[...panel.querySelectorAll('#glass input[type=range]:not(#coverage)')]
+ let previewFrame=0,dirtyLenses=false,dirtyColours=false,colourTimer=0
+ // Body variables restyle the entire transcript. Mutating a live CSSRule
+ // also slows later slider changes in Chromium. Cache the actual surfaces
+ // during a mount and write only non-inherited paint values on large panes.
+ function surfacePaint(){
+  const values=new Map()
+  let targets=new Set()
+  function remove(el){for(const name of values.keys())el.style.removeProperty(name)}
+  return {values,
+   setProperty(name,value){
+    if(values.get(name)===value)return
+    values.set(name,value)
+    for(const el of targets)el.style.setProperty(name,value)
+   },
+   bind(elements){
+    const next=new Set(elements)
+    for(const el of targets)if(!next.has(el))remove(el)
+    for(const el of next)if(!targets.has(el))for(const [k,v] of values)el.style.setProperty(k,v)
+    targets=next
+   },
+   clear(){for(const el of targets)remove(el);values.clear()}
+  }
+ }
+ const cardPaint=surfacePaint(),dimmer=surfacePaint(),panes=surfacePaint(),glassPreview=surfacePaint()
+ function syncPaint(on){
+  const nodes=selector=>on?document.querySelectorAll(selector):[]
+  const cards=nodes('[data-composer-card]'),headers=nodes('[data-slot="conversation.header"]>header')
+  cardPaint.bind(cards)
+  dimmer.bind(nodes('[data-slot=root]>[class*="_frame"],#mist-media,[data-shortcut-modal=settings]'))
+  panes.bind([...tones.surfaces(),...headers,...nodes('[data-shortcut-modal=settings]>nav')])
+  glassPreview.bind([...cards,...headers,...nodes('[data-mist-capsule],#mist-panel')])
+ }
+ function paintRange(input,global=body.style){
+  const k=input.id,v=prefs[k]
+  if(input.valueAsNumber!==v)input.value=v
+  input.style.setProperty('--progress',100*(v-input.min)/(input.max-input.min)+'%')
+  input.nextElementSibling.value=v+(['cardShadow','cardClear','clarity','fog','saturation','white'].includes(k)?'%':'px')
+  if(k==='cardShadow')cardPaint.setProperty('--mist-card-shadow',v/100)
+  else if(k==='cardClear')cardPaint.setProperty('--mist-card-alpha',(100-v)/100)
+  else if(k==='cardBlur')cardPaint.setProperty('--mist-card-blur',v+'px')
+  else if(k==='clarity'){
+   const clear=prefs.contrast||preferContrast.matches?0:v/100
+   body.toggleAttribute('data-mist-clear',!!clear&&body.hasAttribute('data-mist'))
+   panes.setProperty('--mg-density',1-clear)
+   panes.setProperty('--mg-pane-factor',.24*(1-clear)+.009*clear)
+   panes.setProperty('--mg-side-factor',.68*(1-clear)**1.5+.048*clear)
+  }else if(k==='blur'){
+   global.setProperty('--mist-blur',v+'px')
+   panes.setProperty('--mg-layer-blur',v+'px')
+  }
+  else if(k==='fog')dimmer.setProperty('--mist-fog',v/100)
+  else if(k==='white'){
+   global.setProperty('--mist-glass-opacity',v/100)
+   panes.setProperty('--mg-layer-white',v/100)
+  }
+  else if(k==='saturation'){
+   const mini=Math.round(100+(v-100)*.62)+'%',pane=Math.round(100+(v-100)*.42)+'%'
+   global.setProperty('--mist-saturation',v+'%')
+   global.setProperty('--mist-mini-saturation',mini)
+   global.setProperty('--mist-pane-saturation',pane)
+   global.setProperty('--mist-pop-saturation',Math.round(100+(v-100)*.8)+'%')
+   panes.setProperty('--mg-layer-mini',mini)
+   panes.setProperty('--mg-layer-saturation',pane)
+  }
+ }
+ function updateLenses(){
+  dirtyLenses=false
+  for(const [el,api] of lenses)if(el.isConnected)api.update(options(el))
+ }
+ // Preview the active surfaces while dragging. Commit the full theme and
+ // contrast map once on release or when the control has settled.
+ function commitColours(){
+  clearTimeout(colourTimer);colourTimer=0
+  if(!alive)return
+  for(const [name,value] of glassPreview.values)body.style.setProperty(name,value)
+  glassPreview.clear()
+  if(!dirtyColours)return
+  dirtyColours=false
+  tones.update(library.frame()||lastImage,prefs,false)
+ }
+ function preview(lens,colour){
+  dirtyLenses||=lens
+  dirtyColours||=colour
+  if(dirtyColours||glassPreview.values.size){
+   clearTimeout(colourTimer)
+   colourTimer=setTimeout(commitColours,110)
+  }
+  if(dirtyLenses&&!previewFrame)previewFrame=requestAnimationFrame(()=>{
+   previewFrame=0
+   if(!alive)return
+   if(dirtyLenses)updateLenses()
+  })
+ }
+ for(const input of ranges)input.oninput=()=>{
+  const k=input.id,v=input.valueAsNumber
+  if(v===prefs[k])return
+  prefs[k]=v
+  paintRange(input,glassPreview)
+  if(k==='clarity'&&targetRange.disabled!==(v===100||prefs.contrast||preferContrast.matches)){
+   targetRange.disabled=v===100||prefs.contrast||preferContrast.matches
+   showCoverage(mistColourPrefs(prefs).coverage)
+  }
+  persistence.save(true)
+  if(k==='cardClear'||k==='cardShadow')return
+  preview(k!=='clarity'&&k!=='fog',k==='clarity'||k==='fog'||k==='white'||k==='saturation')
+ }
+ for(const tone of ['darkTone','lightTone'])$('#'+tone).oninput=e=>{
+  const colour=prefs.wallColours[mistColourKey(prefs)]||prefs
+  if(colour.family!=='custom')return change({family:'custom',[tone]:e.target.value})
+  colour[tone]=e.target.value
+  e.target.title=colour[tone].toUpperCase()
+  $('.mg-custom').style.setProperty(tone==='darkTone'?'--pair-dark':'--pair-light',colour[tone])
+  persistence.save(true)
+  preview(false,true)
+ }
  function render(){
   const item=library.active()
-  const image=item?.poster|| (custom&&prefs.index===8?custom:pics[prefs.index]||pics[0])
+  const image=(item?.kind==='image'&&item.url)||item?.poster||(custom&&prefs.index===8?custom:pics[prefs.index]||pics[0])
   body.toggleAttribute('data-mist',!!prefs.enabled&&!reduce.matches)
-  body.toggleAttribute('data-mist-contrast',!!prefs.contrast && !!prefs.enabled && !reduce.matches)
+  if(body.hasAttribute('data-mist'))body.dataset.mistType=prefs.type
+  else delete body.dataset.mistType
+  for(const button of panel.querySelectorAll('.mg-type [data-type]'))button.setAttribute('aria-pressed',String(prefs.type===button.dataset.type))
+  peek.hidden=!body.hasAttribute('data-mist')
+  if(peek.hidden)endPreview()
+  const highContrast=!!prefs.contrast||preferContrast.matches
+  body.toggleAttribute('data-mist-contrast',highContrast&&body.hasAttribute('data-mist'))
   body.dataset.mistPalette=['sea','sand','sky','mint','blue','pink','sunset','teal','local'][prefs.index]||'sea'
   panel.querySelector('.current').textContent=item?.title||names[prefs.index]
-  panel.querySelector('.caption').textContent=item?libraryLabel[item.kind]:prefs.index===8?'本地图片':'精选壁纸'
+  panel.querySelector('.caption').textContent=item?(item.kind==='scene'&&!item.scene?'Scene 预览':libraryLabel[item.kind]):prefs.index===8?'本地图片':'精选壁纸'
   if(image!==lastImage){body.style.setProperty('--mist-wall','url("'+image+'")');lastImage=image}
-  const clear=prefs.contrast?0:prefs.clarity/100
-  $('#clarity').disabled=!!prefs.contrast
-  $('#clarity').closest('label').title=prefs.contrast?'关闭增强对比度后可调整通透度':'调高可看清壁纸细节，调低可加强磨砂效果'
-  body.toggleAttribute('data-mist-clear',!!clear&&body.hasAttribute('data-mist'))
-  body.style.setProperty('--mg-density',1-clear)
-  body.style.setProperty('--mg-pane-factor',.24*(1-clear)+.009*clear)
-  body.style.setProperty('--mg-side-factor',.68*(1-clear)**1.5+.048*clear)
-  body.style.setProperty('--mist-blur',prefs.blur+'px')
-  body.style.setProperty('--mist-fog',prefs.fog/100)
-  body.style.setProperty('--mist-saturation',prefs.saturation+'%')
-  body.style.setProperty('--mist-mini-saturation',Math.round(100+(prefs.saturation-100)*.62)+'%')
-  body.style.setProperty('--mist-pane-saturation',Math.round(100+(prefs.saturation-100)*.42)+'%')
-  body.style.setProperty('--mist-pop-saturation',Math.round(100+(prefs.saturation-100)*.8)+'%')
-  body.style.setProperty('--mist-glass-opacity',prefs.white/100)
+  $('#cardClear').disabled=highContrast
+  $('#cardClear').title=highContrast?'关闭增强对比度后可调':''
+  $('#clarity').disabled=highContrast
+  $('#clarity').closest('label').title=preferContrast.matches?'系统已启用更高对比度':prefs.contrast?'关闭增强对比度后可调整通透度':'调高可看清壁纸细节，调低可加强磨砂效果'
+  glassPreview.clear()
+  for(const input of ranges)paintRange(input)
   for(const k of toggles)$('#'+k).checked=prefs[k]
-  for(const button of panel.querySelectorAll('[data-ink]'))button.setAttribute('aria-pressed',String(prefs.ink===button.dataset.ink))
-  $('.ink-choice').dataset.choice=prefs.ink
-  $('#ink-note').textContent=prefs.ink==='auto'?'按字下方的壁纸明暗自动选色，随滚动和视频更新。':'固定使用'+(prefs.ink==='dark'?'深色':'浅色')+'文字，玻璃底色随壁纸调整。'
-  for(const k of ['clarity','blur','fog','saturation','white','edge','refraction','dispersion']){const input=$('#'+k);input.value=prefs[k];input.style.setProperty('--progress',100*(prefs[k]-input.min)/(input.max-input.min)+'%');input.nextElementSibling.value=prefs[k]+(['clarity','fog','saturation','white'].includes(k)?'%':'px')}
+  $('#contrast').checked=highContrast
+  $('#contrast').disabled=preferContrast.matches
+  $('#contrast').closest('label').title=preferContrast.matches?'跟随系统的更高对比度设置':'增强文字与玻璃底色的对比度'
+  const colour=mistColourPrefs(prefs),individual=colour!==prefs
+  for(const b of precisionButtons)b.setAttribute('aria-pressed',String(+b.dataset.precision===colour.precision))
+  targetRange.disabled=highContrast||prefs.clarity===100
+  showCoverage(colour.coverage)
+  const point=colour.point
+  $('#mg-position').textContent=point?'横向 '+point[0]+'% · 纵向 '+point[1]+'%':'全图自动'
+  marker.hidden=!point
+  if(point){marker.style.left=point[0]+'%';marker.style.top=point[1]+'%'}
+  $('#mg-full').disabled=!point
+  $('#mg-select-note').textContent=colour.family==='auto'?
+   '点击或用方向键选择色相。明暗仍按全图判断。':'当前色系已固定。选「彩色字体」或「随壁纸」可按取色点配色。'
+  const colorful=colour.family==='auto'&&colour.mode==='colorful'
+  const selected=colorful?'colorful':colour.family
+  const hint=colorful?(highContrast?'彩色字体已暂停，当前优先使用'+(preferContrast.matches?'系统高对比度。':'增强对比度。'):
+   '根据壁纸色相为整页文字配色。切换壁纸时一起换色。'):colour.family==='auto'?
+   '按壁纸主色选择预设色系。选「彩色字体」可让整页文字颜色更鲜明。':'已固定文字色系。选「彩色字体」可让文字随壁纸换色。'
+  $('[data-family=colorful]').title='随壁纸自动调整整页文字的色相'
+  if($('#mg-mode-note').textContent!==hint)$('#mg-mode-note').textContent=hint
+  $('#mg-scope').setAttribute('aria-pressed',String(individual))
+  $('#mg-scope').title=individual?'取消单独设置，恢复通用配色和采样':'开启后，配色、采样和取色点只应用到当前壁纸'
+  for(const tone of ['darkTone','lightTone']){
+   const field=$('#'+tone)
+   if(field.value!==colour[tone])field.value=colour[tone]
+   field.title=colour[tone].toUpperCase()
+  }
+  $('.mg-custom').style.setProperty('--pair-dark',colour.darkTone)
+  $('.mg-custom').style.setProperty('--pair-light',colour.lightTone)
+  for(const button of panel.querySelectorAll('[data-ink]'))button.setAttribute('aria-pressed',String(colour.ink===button.dataset.ink))
+  for(const button of panel.querySelectorAll('[data-family]'))button.setAttribute('aria-pressed',String(selected===button.dataset.family))
+  $('.ink-choice').dataset.choice=colour.ink
+  $('#ink-note').textContent=individual?'色系、配色模式和明暗已单独保存。关闭「仅此壁纸」可恢复通用配色。':colour.ink==='auto'
+   ?colour.family==='auto'?'整页文字随壁纸亮度选择深浅。滚动时保持稳定。':colour.family==='custom'?'按壁纸亮度选用自定义深色或浅色，必要时微调明度。':'色系已固定，整页文字随壁纸亮度自动选择深浅。'
+   :'已锁定'+(colour.ink==='dark'?'深色':'浅色')+'文字。'+(colour.family==='auto'?'色系随壁纸变化。':'切换壁纸时保持当前配色。')
   tiles.forEach((b,i)=>{const pic=pics[i]||custom;b.hidden=!pic;if(lastCustom===null||i===8&&custom!==lastCustom)b.style.backgroundImage=pic?'url("'+pic+'")':'';b.setAttribute('aria-pressed',String(!item&&i===(prefs.index===8&&!custom?0:prefs.index)))})
   lastCustom=custom
   $('#remove').hidden=!custom
   $('.import').textContent=custom?'更换本地图片':'导入'
   library.sync()
-  tones.update(library.frame()||image,prefs)
+  dirtyColours=false;clearTimeout(colourTimer);colourTimer=0
+  tones.update(library.frame()||image,prefs,false)
   sync()
  }
- function change(diff){
-  Object.assign(prefs,diff)
-  try{localStorage.setItem(key,JSON.stringify(prefs))}catch{status.textContent='本次更改无法保存'}
+ function change(diff,forget){
+  if(forget)delete prefs.wallColours[forget]
+  const target=prefs.wallColours[mistColourKey(prefs)]
+  if(target&&Object.keys(diff).every(k=>mistColourKeys.includes(k)))Object.assign(target,diff)
+  else Object.assign(prefs,diff)
+  persistence.save(('darkTone' in diff||'lightTone' in diff)&&!('index' in diff))
   render()
-  if(['lens','blur','saturation','white','edge','refraction','dispersion'].some(k=>k in diff))for(const [el,api] of lenses)api.update(options(el))
+  if(['cardBlur','lens','blur','saturation','white','edge','refraction','dispersion'].some(k=>k in diff))updateLenses()
  }
  for(const k of toggles)$('#'+k).onchange=e=>change({[k]:e.target.checked})
- for(const k of ['clarity','fog','blur','saturation','white','edge','refraction','dispersion'])$('#'+k).oninput=e=>change({[k]:Number(e.target.value)})
- $('#reset').onclick=()=>change(defaults)
+ $('#reset').title='恢复默认设置和通用配色，清除各壁纸单独保存的配色'
+ $('#reset').onclick=()=>change({...defaults,wallColours:{}})
  $('#close').onclick=()=>settingsActive?leaveSettingsPage():panel.close()
  function openTheme(){
   if(settingsActive){leaveSettingsPage();return}
@@ -262,17 +513,24 @@ function start(ctx){
   req.onerror=reject
  })
  async function storage(action,value,id=0){
-  const conn=await ready
+  const conn=db||await ready
   return new Promise((resolve,reject)=>{
-   const tx=conn.transaction('wall',action==='get'?'readonly':'readwrite'),s=tx.objectStore('wall')
+   const mode=action==='get'?'readonly':'readwrite'
+   const options=action==='put'&&id===key?{durability:'strict'}:undefined
+   const tx=conn.transaction('wall',mode,options),s=tx.objectStore('wall')
    const req=action==='put'?s.put(value,id):s[action](id)
    tx.oncomplete=()=>resolve(req.result);tx.onabort=reject
   })
  }
- const library=setupLibrary({panel,$,prefs,change,render,storage,body,tones})
+ const persistence=createMistPersistence({prefs,defaults,key,storage,render,status})
+ for(const control of panel.querySelectorAll('input[type=range],input[type=color]'))control.addEventListener('change',()=>{
+  commitColours()
+  persistence.flush()
+ })
+ const library=setupLibrary({panel,$,prefs,change,render,storage,body,tones,restored:persistence.restored})
  storage('get').then(v=>{if(alive&&typeof v==='string'&&/^data:image\/(webp|png|jpeg|avif|bmp);base64,[\w+/=]+$/.test(v)){custom=v;render()}}).catch(()=>status.textContent='无法访问本地图片库')
  $('.import').onclick=()=>file.click()
- $('#remove').onclick=async()=>{try{await storage('delete');if(alive){custom='';change({index:prefs.index===8?0:prefs.index})}}catch{status.textContent='移除失败'}}
+ $('#remove').onclick=async()=>{try{await storage('delete');if(alive){custom='';change({index:prefs.index===8?0:prefs.index},'paper-8')}}catch{status.textContent='移除失败'}}
  file.onchange=async()=>{
   const f=file.files[0];file.value='';if(!f)return
   status.textContent='';$('.import').disabled=$('#remove').disabled=true
@@ -284,40 +542,49 @@ function start(ctx){
    const g=c.getContext('2d');g.fillStyle='#b9d9f0';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);img.close()
    const value=c.toDataURL('image/webp',.91)
    if(!alive)return
-   await storage('put',value);if(alive){custom=value;change({media:"",index:8,enabled:true})}
+   await storage('put',value);if(alive){custom=value;change({media:"",index:8,enabled:true},'paper-8')}
   }catch{status.textContent='导入失败。请选择 32 MB 以内的 JPG、PNG、WebP、AVIF 或 BMP 图片，并检查存储空间。'}
   finally{$('.import').disabled=$('#remove').disabled=false}
  }
- // Ignore streaming text, SVG displacement maps, and our own panel changes.
- // A structural change is enough to reattach after a route, menu, or portal mounts.
+ // React also streams complete Markdown elements and replaces editor runs.
+ // These subtrees contain no theme anchors. Changes to their parents and
+ // portalled menus still reach sync, as do route and layout transitions.
+ function hasElement(nodes){
+  for(const node of nodes)if(node.nodeType===1&&!(node instanceof SVGElement))return true
+  return false
+ }
  const watch=new MutationObserver(records=>{
   if(frame)return
   for(const m of records){
-   if(m.target===panel||panel.contains(m.target)||m.target instanceof SVGElement)continue
-   if(m.type==='attributes'||[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1&&!(n instanceof SVGElement))){
-    frame=setTimeout(sync,16)
-    return
-   }
+   if(m.target instanceof SVGElement||panel.contains(m.target))continue
+   if(m.type==='childList'&&!hasElement(m.addedNodes)&&!hasElement(m.removedNodes))continue
+   if(m.target.closest('[data-chat-flow],[data-composer-input],[data-input-scroll]'))continue
+   frame=requestAnimationFrame(sync)
+   return
   }
  })
  watch.observe(body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-phase','data-sidebar-collapsed','data-sidebar-drawer','aria-current','aria-selected','aria-checked','aria-hidden']})
  reduce.addEventListener('change',render)
+ preferContrast.addEventListener('change',render)
  render()
  return ()=>{
   alive=false
-  watch.disconnect();clearTimeout(frame);db?.close()
+  watch.disconnect();cancelAnimationFrame(frame);cancelAnimationFrame(previewFrame);clearTimeout(colourTimer);persistence.destroy();db?.close()
+  window.removeEventListener('blur',endPreview)
+  preferContrast.removeEventListener('change',render)
   window.removeEventListener('keydown',hot);reduce.removeEventListener('change',render)
   library.destroy();motion.destroy();menus.destroy();tones.destroy()
+  syncPaint(false)
   for(const api of lenses.values())api.destroy()
   body.removeAttribute('data-mist');delete body.dataset.mistPalette;delete body.dataset.mistContrast
-  delete body.dataset.mistClear
-  for(const k of ['density','pane-factor','side-factor'])body.style.removeProperty('--mg-'+k)
+  delete body.dataset.mistClear;delete body.dataset.mistType
   clearTimeout(settingsFrame)
-  for(const k of ['wall','blur','fog','saturation','mini-saturation','pane-saturation','pop-saturation','glass-opacity'])body.style.removeProperty('--mist-'+k)
+  for(const k of ['wall','blur','saturation','mini-saturation','pane-saturation','pop-saturation','glass-opacity'])body.style.removeProperty('--mist-'+k)
+  leaveSettingsPage()
+  settingsNavHook?.removeEventListener('click',nativeSettingsNavigation,true)
   settingsEntry?.remove();panel.classList.remove('mist-embedded')
   effort.destroy()
   if(panel.open)panel.close()
   open.remove();panel.remove();style.remove()
  }
 }
-

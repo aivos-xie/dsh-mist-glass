@@ -1,82 +1,164 @@
-"""Measure actual painted foreground and gaps across alternating bright/dark stripes."""
-from browser import ROOT, load,raster
+"""Verify one whole-page palette, actual glyph pixels, stable playback and explicit resampling."""
+from browser import ROOT, load, raster, ImageColor
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import tempfile, json, base64, subprocess
-with sync_playwright() as pw, tempfile.TemporaryDirectory(dir=ROOT/'checks') as tmp:
- b=pw.chromium.launch()
- p=b.new_page(viewport={'width':1000,'height':680})
- p.set_default_timeout(4500)
- errors=[]
- p.on('pageerror',lambda e:errors.append(str(e)))
- load(p)
- p.evaluate("""()=>{
-  const layer=document.createElement('div');layer.dataset.chatFlow=''
-  layer.innerHTML='<div id="line" style="position:fixed;left:300px;top:222px;width:600px;height:66px;font: bold 24px/60px monospace;white-space:nowrap">████████████████████████</div>'
-  document.querySelector('[data-phase=active]').append(layer)
-  window.originalNode=document.querySelector('#line').firstChild
- }""")
- def pic(reverse=False):
-  data=p.evaluate("""reverse=>{
-   let c=document.createElement('canvas'),g=c.getContext('2d')
-   c.width=1000;c.height=680
-   g.fillStyle=reverse?'white':'black';g.fillRect(0,0,1000,680)
-   g.fillStyle=reverse?'black':'white';g.fillRect(500,0,500,680)
-   return c.toDataURL().split(',')[1]
-  }""",reverse)
-  p.locator('#mg-files').set_input_files(dict(name='tone.png',mimeType='image/png',buffer=base64.b64decode(data)))
-  p.wait_for_timeout(480)
- def tone():
-  return p.evaluate("""()=>[...CSS.highlights].slice(0,2).map(([k,h])=>[...h].filter(r=>r.startContainer===originalNode).map(r=>[r.startOffset,r.endOffset]))""")
- pic()
- print('static',tone())
- print(p.evaluate("originalNode.length"));assert tone()[0][0][0]==0 and tone()[1][-1][1]==24
- def check(reverse):
-  img=raster(p.screenshot())
-  left,right=img[250:256,328:430].mean(),img[250:256,560:745].mean()
-  print('paint',left,right)
-  assert (right-left if reverse else left-right)>.65
-  assert p.evaluate("document.querySelector('#line').firstChild===originalNode")
- check(False)
- pic(True)
- check(True)
- p.evaluate("""()=>{const e=document.querySelector('#line');e.textContent='玻璃字色é👨‍👩‍👧‍👧透明';window.originalNode=e.firstChild}""")
- p.wait_for_timeout(200)
- assert p.evaluate("""()=>{const selection=getSelection(),range=document.createRange();range.selectNodeContents(document.querySelector('#line'));selection.removeAllRanges();selection.addRange(range);const same=selection.toString()===originalNode.data;selection.removeAllRanges();return same&&document.querySelector('#line').childNodes.length===1}""")
- p.evaluate("""()=>{const el=document.querySelector('#line');el.style.left='590px';document.dispatchEvent(new Event('scroll'))}""")
- p.wait_for_timeout(170)
- assert not tone()[1] and tone()[0]
- p.evaluate("""()=>{const el=document.querySelector('#line');el.style.left='300px';document.dispatchEvent(new Event('scroll'))}""")
- p.wait_for_timeout(170)
- assert not tone()[0] and tone()[1]
- # Force a real video luminance reversal without replacing the video element.
- d=Path(tmp);v=d/'swap.webm'
- subprocess.run(['ffmpeg','-loglevel','error','-f','lavfi','-i','color=black:s=640x360:r=12:d=1','-f','lavfi','-i','color=white:s=640x360:r=12:d=1','-filter_complex','[0:v][1:v]concat=n=2:v=1:a=0','-c:v','libvpx','-an',str(v)],check=True)
- p.locator('#mg-files').set_input_files(v)
- p.wait_for_selector('#mist-media video')
- def check_live():
-  changes=[]
-  for i in range(24):
-   state=tone()
-   value=bool(state[0])
-   if not changes or changes[-1]!=value:changes.append(value)
-   p.wait_for_timeout(105)
-  print('changes',changes)
-  assert len(changes)>=3
- check_live()
- # A clean canvas in the web sandbox alternates black/white.
- we=d/'project';we.mkdir()
- (we/'project.json').write_text(json.dumps(dict(type='web',file='index.html')))
- (we/'index.html').write_text('<canvas width="1000" height="680"></canvas><script>let i=0,g=document.querySelector("canvas").getContext("2d");setInterval(()=>{g.fillStyle=i++%2?"white":"black";g.fillRect(0,0,1000,680)},660)</script>')
- p.locator('#mg-directory').set_input_files(we)
- p.wait_for_selector('#mist-media iframe')
- check_live()
- p.evaluate("document.querySelector('[data-ink=dark]').click()")
- p.wait_for_timeout(280)
- assert not p.evaluate("CSS.highlights.has('mist-snow')")
- p.evaluate("cleanup()")
- assert not p.locator('[data-mist-icon],[data-mist-guard],#mist-media').count()
- assert not errors,errors
- print('OK foreground, video, Web, scroll, copy, manual override and cleanup')
- b.close()
+import base64, json, subprocess, tempfile
+import numpy as np
+
+with sync_playwright() as pw, tempfile.TemporaryDirectory(dir=ROOT/'checks') as folder:
+    b=pw.chromium.launch()
+    p=b.new_page(viewport={'width':1000,'height':680},reduced_motion='reduce')
+    p.set_default_timeout(6500)
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    load(p)
+    def tap(selector):
+        p.locator(selector).first.evaluate('e=>e.click()')
+    def wait(ms=230):
+        p.wait_for_timeout(ms)
+    def state():
+        return p.evaluate("""()=>{
+          const b=document.body,s=getComputedStyle(b)
+          const zones=[...new Set([...document.querySelectorAll('[data-mist-zone]')].map(el=>getComputedStyle(el).getPropertyValue('--mg-ink')))]
+          if(zones.length!==1||zones[0]!==s.getPropertyValue('--mg-ink'))throw Error('Partial palette: '+zones)
+          return [b.dataset.mistInk,b.dataset.mistFamily,zones[0],s.getPropertyValue('--mg-sub'),s.getPropertyValue('--mg-quiet')]
+        }""")
+    def picture(a,c=None):
+        data=p.evaluate("""([a,c])=>{
+          const el=document.createElement('canvas'),g=el.getContext('2d')
+          el.width=1000;el.height=680
+          g.fillStyle=a;g.fillRect(0,0,500,680)
+          g.fillStyle=c;g.fillRect(500,0,500,680)
+          return el.toDataURL().split(',')[1]
+        }""",[a,c or a])
+        p.locator('#mg-files').set_input_files(dict(name='tone.png',mimeType='image/png',buffer=base64.b64decode(data)))
+        p.wait_for_function("!document.querySelector('#remove').disabled&&!document.querySelector('#remove').hidden")
+        wait()
+    p.evaluate("""()=>{
+      const feed=document.createElement('div');feed.dataset.chatFlow=''
+      feed.innerHTML='<div id="line" style="position:fixed;left:300px;top:222px;width:600px;height:66px;font:bold 24px/60px monospace;white-space:nowrap">████████████████████████████████████</div>'
+      document.querySelector('[data-phase=active]').append(feed)
+      window.originalNode=document.querySelector('#line').firstChild
+      CSS.highlights.set('native-editor',new Highlight())
+    }""")
+    for a,c in [('black','white'),('white','black')]:
+        picture(a,c)
+        rgb=np.array(ImageColor(state()[2]))/255
+        pixels=raster(p.screenshot())
+        # The fill of the same line is identical on both sides of the boundary.
+        for lo,hi in [(330,448),(560,746)]:
+            glyph=pixels[249:255,lo:hi,:]
+            assert np.max(abs(np.median(glyph,axis=(0,1))-rgb))<.035,(state(),glyph.mean(axis=(0,1)))
+        under=pixels[226:230,320:460].mean()
+        over=pixels[226:230,540:736].mean()
+        assert (under-over if a=='white' else over-under)>.65,(under,over)
+        assert p.evaluate("""()=>originalNode===document.querySelector('#line').firstChild&&
+          getComputedStyle(originalNode.parentNode).backgroundColor==='rgba(0, 0, 0, 0)'&&
+          CSS.highlights.size===1&&CSS.highlights.has('native-editor')""")
+    print('OK identical glyph fill and transparent gaps across both polarities')
+    picture('#00204a')
+    assert state()[:2]==['light','sky'],state()
+    assert len(set(state()[2:]))==3
+    picture('#f9c1d9')
+    assert state()[:2]==['dark','rose'],state()
+    old=state()
+    p.evaluate("""()=>{
+      const e=document.querySelector('#line')
+      e.textContent='玻璃字色é👨‍👩‍👧‍👧透明'
+      const s=getSelection(),r=document.createRange();r.selectNodeContents(e);s.removeAllRanges();s.addRange(r)
+      if(s.toString()!==e.textContent||e.childNodes.length!==1)throw Error('text selection')
+      s.removeAllRanges();e.style.left='560px';document.dispatchEvent(new Event('scroll'))
+    }""")
+    p.set_viewport_size(dict(width=700,height=600))
+    wait()
+    assert state()==old
+    p.set_viewport_size(dict(width=1000,height=680))
+    tap('[data-family=jade]')
+    picture('black')
+    assert state()[:2]==['light','jade']
+    picture('white')
+    assert state()[:2]==['dark','jade']
+    for ink,tone,shade in [('dark','darkTone','#431456'),('light','lightTone','#c2eefe')]:
+        tap('[data-ink='+ink+']')
+        p.locator('#'+tone).evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('input'))}",shade)
+        wait()
+        assert state()[:3]==[ink,'custom',shade],state()
+        picture('black' if ink=='dark' else 'white')
+        assert state()[:3]==[ink,'custom',shade],state()
+    load(p)
+    assert state()[:3]==['light','custom','#c2eefe']
+    tap('[data-family=auto]');tap('[data-ink=auto]')
+    print('OK auto hue, role hierarchy, scroll, selection, pin, custom pair and reload')
+    paper='#wall .grid:not(#mg-collection) .tile'
+    tap(paper);wait()
+    sea=state()
+    tap('#mg-scope');tap('[data-family=rose]');tap('[data-ink=light]');wait()
+    assert state()[:3]==['light','rose','#ffc9e1']
+    p.locator(paper).nth(2).evaluate("e=>e.click()")
+    wait()
+    assert p.locator('#mg-scope').get_attribute('aria-pressed')=='false'
+    assert state()[:2]==['dark','sky']
+    tap('#mg-scope');tap('[data-family=iris]');tap('[data-ink=dark]');wait()
+    load(p)
+    assert state()[:3]==['dark','iris','#462078']
+    tap(paper);wait()
+    assert state()[:3]==['light','rose','#ffc9e1']
+    tap('#mg-scope');wait()
+    assert state()==sea
+    picture('white');tap('#mg-scope');tap('[data-family=iris]')
+    picture('#00204a')
+    assert p.locator('#mg-scope').get_attribute('aria-pressed')=='false'
+    assert state()[:2]==['light','sky']
+    print('OK per-wallpaper palettes isolated, removed, reloaded and reset on image replacement')
+    # A video reverses luminance in-place. Foreground stays fixed unless the
+    # user asks for a new sample. Capture a particular frame while paused.
+    d=Path(folder);v=d/'swap.webm'
+    subprocess.run(['ffmpeg','-loglevel','error','-f','lavfi','-i','color=black:s=640x360:r=12:d=1.5',
+                    '-f','lavfi','-i','color=white:s=640x360:r=12:d=1.5','-filter_complex',
+                    '[0:v][1:v]concat=n=2:v=1:a=0','-c:v','libvpx','-an',str(v)],check=True)
+    p.locator('#mg-files').set_input_files(v)
+    p.wait_for_function("document.querySelector('#mist-media video')?.currentTime>.66")
+    first=state()
+    assert first[0]=='light',first
+    for _ in range(2):
+        p.wait_for_function("document.querySelector('#mist-media video').currentTime>1.85")
+        assert state()==first
+        p.wait_for_function("document.querySelector('#mist-media video').currentTime<1.15")
+        assert state()==first
+    tap('#mg-pause')
+    p.locator('#mist-media video').evaluate("v=>new Promise(ok=>{v.onseeked=()=>ok();v.currentTime=2.1})")
+    assert state()==first
+    tap('#mg-sample');wait()
+    assert state()[0]=='dark',state()
+    tap('#mg-pause')
+    wait(1300)
+    assert state()[0]=='dark'
+    tap('#mg-scope');tap('[data-family=gold]')
+    # Web canvas, no poster, with an explicit toggle for deterministic tests.
+    we=d/'project';we.mkdir()
+    (we/'project.json').write_text(json.dumps(dict(type='web',file='index.html')))
+    (we/'index.html').write_text("""<style>body{margin:0}canvas{width:100vw;height:100vh}</style>
+    <canvas width=300 height=200></canvas><script>
+    window.paint=c=>{const g=document.querySelector('canvas').getContext('2d');g.fillStyle=c;g.fillRect(0,0,300,200)}
+    paint('#003255')</script>""")
+    p.locator('#mg-directory').set_input_files(we)
+    p.wait_for_function("document.querySelector('#mist-media[data-type=web]')?.dataset.state==='ready'")
+    wait(940)
+    first=state()
+    assert p.locator('#mg-scope').get_attribute('aria-pressed')=='false'
+    assert first[:2]==['light','sky'],first
+    web=p.frames[-1]
+    web.evaluate("paint('#ffe6b6')")
+    wait(790)
+    assert state()==first
+    tap('#mg-sample');wait(420)
+    assert state()[:2]==['dark','gold'],state()
+    tap('#mg-pause');tap('#mg-pause');wait(920)
+    assert state()[:2]==['dark','gold'],state()
+    p.evaluate('cleanup()')
+    assert not p.locator('[data-mist-family],[data-mist-ink],[data-mist-mixed],[data-mist-zone],#mist-media').count()
+    assert not p.evaluate("[...document.body.style].some(k=>k.startsWith('--mist-type-'))")
+    assert not errors,errors
+    print('OK two video loops, seek, paused sampling, Web recolour, pause/resume and teardown')
+    b.close()
 
