@@ -1,5 +1,13 @@
 # 雾境 · DeepSeek Harness 液态玻璃主题
 
+[![在线预览](docs/assets/screenshots/preview-sea.webp)](https://aivos-xie.github.io/dsh-mist-glass/)
+
+**在线预览网站**：<https://aivos-xie.github.io/dsh-mist-glass/>。可以在复刻的 DeepSeek Harness 界面里实时切换壁纸、字色、文字强调、玻璃参数和全屏预览。
+
+**3.8.5** 修复主题市场顶部与搜索栏被整块涂黑的问题，按 `dsh-market` 的稳定主题接口提供吸顶玻璃层；全屏主题浏览保持壁纸透出，不再发黑。补齐插件市场使用的状态、按钮、警示与 Toast 设计令牌，并新增在线预览网站和市场展示图。
+
+**3.8.4** 修复桌面端市场把应用自带的 `@deepseek-ai/*` 插件误列为可更新项的问题：过滤托管插件的更新状态与旧待更新队列，并对残留更新请求安全跳过，不再出现「这个插件由桌面端自己管理，市场不能移除它」。同时把市场操作错误提示改为玻璃语义提示条，保留社区插件、未安装插件、缺失条目和失败状态的适配。
+
 **3.8.3** 修复插件市场卡片与发现页的玻璃层冲突，补充已安装、未安装、缺失和失败状态的适配，并覆盖 Purge、Qwen Studio（含 H3 视频页）与 DS Bot 的更多页面。插件自身的交互、状态颜色和可访问性属性保持不变。没有安装对应插件时，市场入口仍按市场组件的稳定挂载点呈现兼容样式。补充官方 Discover 编译 CSS 回归和市场弹窗入口测试。
 
 **3.8.1** 在「文字配色」里新增「彩色字体」。按 `Alt+Shift+G` 或打开「设置 → 雾境」，在「壁纸」里选背景，在「玻璃」里选「彩色字体」。切换壁纸时，整页文字会一起换色。按住右上角「按住预览」可临时查看会话，松开回到原来的设置位置。键盘聚焦此按钮后也可以按住空格或回车。
@@ -87,7 +95,7 @@
 
 ## 构建与升级
 
-在项目根目录运行以下命令生成 `dsh-mist-glass-3.8.3.tgz` 并检查压缩包。
+在项目根目录运行以下命令生成 `dsh-mist-glass-3.8.5.tgz` 并检查压缩包。
 
 ```powershell
 node build.mjs
@@ -121,6 +129,8 @@ python tests/card.py
 python tests/capsule.py
 python tests/file-tabs.py
 python tests/plugin-surfaces.py
+python tests/market-compat.py
+python tests/preview-site.py
 python tests/discover.py
 python tests/discover.py --installed
 python tests/effort.py

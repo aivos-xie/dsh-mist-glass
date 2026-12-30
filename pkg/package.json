@@ -1,7 +1,16 @@
 {
-"name":"dsh-mist-glass","version":"3.8.3","description":"雾境 · 可调采样、彩色字体与实时场景壁纸","type":"module","main":"./host.js",
+"name":"dsh-mist-glass",
+"version":"3.8.5",
+"description":"雾境 · 随壁纸自动配色的 DeepSeek Harness 液态玻璃主题",
+"type":"module",
+"main":"./host.js",
 "exports":{".":"./host.js","./client":"./lib/client.js","./package.json":"./package.json","./cordis.patch.yml":"./cordis.patch.yml"},
 "engines":{"dsh":">=0.3.0-rc.2 <0.4.0 || >=0.4.0-rc.1 <0.5.0"},
-"dsh":{"bundle":{"patch":"./cordis.patch.yml"},"client":{"platform":"web","inject":["@deepseek-ai/dsh-client-ui-theme"],"immediately":true}}
+"dsh":{"bundle":{"patch":"./cordis.patch.yml"},"client":{"platform":"web","inject":["@deepseek-ai/dsh-client-ui-theme"],"immediately":true}},
+"author":"aivos-xie",
+"license":"MIT",
+"homepage":"https://github.com/aivos-xie/dsh-mist-glass#readme",
+"repository":{"type":"git","url":"git+https://github.com/aivos-xie/dsh-mist-glass.git"},
+"keywords":["dsh","dsh-plugin","deepseek-harness","theme","liquid-glass","wallpaper-engine","scene","玻璃","壁纸"],
+"scripts":{"build":"node build.mjs","check":"node --check host.js && node --check lib/client.js"}
 }
-

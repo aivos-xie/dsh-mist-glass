@@ -150,6 +150,13 @@ body[data-mist] [data-dsh-market-root] :is([class$="_irowMissing"],[class*="_iro
 body[data-mist] [data-dsh-market-root] :is([class$="_err"],[class$="_sourceError"],[class$="_brokenPluginNotice"],[class$="_brokenPluginItem"]){
  color:var(--mg-error);border-color:color-mix(in srgb,var(--mg-error) 55%,var(--mg-rule));
 }
+/* An operation error sits directly in the market header. Give it the same
+   quiet glass treatment as other semantic alerts without hiding its text. */
+body[data-mist] [data-dsh-market-root] [class$="_head"] > [class$="_err"]{
+ margin:2px 0 0;padding:8px 10px;border:1px solid color-mix(in srgb,var(--mg-error) 48%,var(--mg-rule));
+ border-radius:12px;background:color-mix(in srgb,var(--mg-error) 10%,var(--mg-control));
+ box-shadow:var(--mg-hairline)
+}
 /* The market portal is appended to body, so it is outside the root selector. */
 body[data-mist] [data-dsh-market-portal] :is([class$="_fpDialog"],[class$="_confirmModal"],[class$="_lightboxStage"],[class$="_opPanel"]){
  color:var(--mg-ink);background:var(--mg-shine),var(--mg-floating)!important;
@@ -159,13 +166,28 @@ body[data-mist] [data-dsh-market-portal] [role=note]{
  color:var(--mg-sub);background:var(--mg-control)!important;border:1px solid var(--mg-rule);
  border-radius:12px;box-shadow:var(--mg-hairline)
 }
-/* A transparent base is fine on the page, but not over scrolling content.
-   The market sets sticky colours inline, so target its stuck state directly. */
-body[data-mist] [data-dsh-market-root] :is([data-dshm-stuck=true],[class$="_stickyHead"],[class$="_head"],[class$="_cats"]){
- background:var(--mg-floating)!important;backdrop-filter:var(--mg-pop);box-shadow:0 1px var(--mg-rule)
+/* The market's stable theming contract expects transparent-base themes to
+   supply both sticky surfaces. Keep the in-flow rows clear and add blur only
+   while a row is actually pinned. */
+body[data-mist] [data-dsh-market-root]{
+ --dshm-sticky-bg:rgb(var(--mg-frost-rgb)/.08);
+ --dshm-stuck-bg:color-mix(in srgb,var(--mg-floating) 82%,transparent)
+}
+body[data-mist] [data-dsh-market-root] [data-dshm-stuck=true]{
+ backdrop-filter:var(--mg-pop);box-shadow:0 1px var(--mg-rule)
+}
+body[data-mist] [data-dsh-market-root][data-dsh-market-fullscreen=true] [class$="_stickyHead"]{
+ backdrop-filter:var(--mg-mini)
+}
+/* Fullscreen themes stay inside the same wallpaper-backed glass pane rather
+   than painting the whole viewport with an opaque frost colour. */
+body[data-mist] [data-dsh-market-root][data-dsh-market-fullscreen=true]{
+ color:var(--mg-ink);
+ background:var(--mg-shine),var(--mg-map,none) center/100% 100% no-repeat,linear-gradient(rgb(255 255 255/var(--mist-glass-opacity,.10)),rgb(255 255 255/var(--mist-glass-opacity,.10))),var(--mg-reading);
+ border-color:var(--mg-rule);box-shadow:var(--mg-edge),var(--mg-depth);
+ backdrop-filter:var(--mg-pane)
 }
 body[data-mist] :is(
- [data-dsh-market-root][data-dsh-market-fullscreen=true],
  [data-dsh-market-root] [class$="_opPanel"],
  .dshpp-scope-dialog,.q2 .q2-overlay,.q2 .q2-confirm,.q2-tooltip-layer
 ){

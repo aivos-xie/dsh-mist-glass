@@ -17,7 +17,7 @@ const write=(f,s)=>{fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileS
 const at=rel=>path.join(profile,rel)
 const run=(...args)=>execFileSync(process.execPath,['install.mjs','--home',base,...args],{cwd:root,encoding:'utf8',windowsHide:true,stdio:'pipe'})
 const previous=process.argv[2]||'3.7.0'
-assert(['3.2.1','3.3.0','3.3.1','3.4.0','3.5.0','3.6.0','3.6.1','3.6.2','3.7.0','3.8.0','3.8.1','3.8.2'].includes(previous))
+assert(['3.2.1','3.3.0','3.3.1','3.4.0','3.5.0','3.6.0','3.6.1','3.6.2','3.7.0','3.8.0','3.8.1','3.8.2','3.8.3','3.8.4','3.8.5'].includes(previous))
 const stale='3.1.0'
 const {version:target,engines}=JSON.parse(fs.readFileSync(path.join(root,'pkg','package.json')))
 const file=version=>id+'-'+version+'.tgz'

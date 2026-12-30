@@ -95,6 +95,8 @@ body[data-mist], body[data-mist] [data-mist-zone] {
  --dsw-alias-state-business-tertiary:var(--mg-tint)!important;
  --dsw-alias-state-warn-primary:var(--mg-warn)!important;
  --dsw-alias-state-warn-label:var(--mg-warn)!important;
+ --dsw-alias-state-warn-tertiary:color-mix(in srgb,var(--mg-warn) 18%,transparent)!important;
+ --dsw-alias-state-success-tertiary:color-mix(in srgb,var(--mg-success) 16%,transparent)!important;
  --dsw-alias-state-success-primary:var(--mg-success)!important;
  --dsw-alias-state-error-primary:var(--mg-error)!important;
  --dsw-alias-state-done-primary:var(--mg-success)!important;
@@ -108,6 +110,7 @@ body[data-mist], body[data-mist] [data-mist-zone] {
  --dsw-alias-interactive-bg-hover-solid:var(--mg-ui)!important;
  --dsw-alias-interactive-bg-active:var(--mg-pressed)!important;
  --dsw-alias-interactive-bg-hover-accent:var(--mg-tint)!important;
+ --dsw-alias-interactive-bg-hover-danger:color-mix(in srgb,var(--mg-error) 22%,transparent)!important;
  --dsw-alias-button-info-fill:#126aca!important; --dsw-alias-button-info-hover:#005bbc!important;
  --dsw-alias-button-primary-fill:var(--mg-ink)!important;
  --dsw-alias-button-primary-hover:var(--mg-sub)!important;
@@ -118,6 +121,7 @@ body[data-mist], body[data-mist] [data-mist-zone] {
  --dsw-alias-button-tool-bar-fill:var(--mg-control)!important;
  --dsw-alias-button-tool-bar-hover:var(--mg-hov)!important;
  --dsw-alias-button-ghost-active-fill:var(--mg-pressed)!important;
+ --dsw-alias-button-ghost-active-border:var(--mg-stroke)!important;
  --dsw-alias-card-fill:var(--mg-card)!important;
  --dsw-alias-card-fill-hover:var(--mg-hov)!important;
  --dsw-alias-card-tile-fill:var(--mg-card)!important;
@@ -161,6 +165,7 @@ body[data-mist], body[data-mist] [data-mist-zone] {
  --dsw-alias-tooltip-label:var(--mg-ink)!important;
  --dsw-alias-toast-bg:var(--mg-floating)!important;
  --dsw-alias-toast-label:var(--mg-ink)!important;
+ --dsw-alias-toast-action:var(--mg-link)!important;
  --dsw-alias-hovercard-bg:var(--mg-floating)!important;
  --dsw-alias-hovercard-label-primary:var(--mg-ink)!important;
  --dsw-alias-hovercard-label-secondary:var(--mg-sub)!important;

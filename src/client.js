@@ -4,6 +4,11 @@ function start(ctx){
  const names=['深海','流沙','晴川','青岚','冰绡','绯缎','暮霞','潮汐','我的图片']
  let lastImage='',lastCustom=null
  const prefs=mistInitialPreferences(key,defaults)
+ let marketCompatibility=null
+ function syncMarketCompatibility(on){
+  if(on&&!marketCompatibility)marketCompatibility=setupMarketCompatibility()
+  else if(!on&&marketCompatibility){marketCompatibility();marketCompatibility=null}
+ }
  let custom='',alive=true,frame=0,db,settingsModal=null,settingsNav=null,settingsOptions=null,settingsEntry=null,settingsNavHook=null,settingsActive=false,settingsFrame=0
  let savedNav=[],savedPages=[]
  const lenses=new Map(),reduce=matchMedia('(forced-colors: active), (prefers-reduced-transparency: reduce)')
@@ -400,6 +405,7 @@ function start(ctx){
   preview(false,true)
  }
  function render(){
+  syncMarketCompatibility(!!prefs.enabled)
   const item=library.active()
   const image=(item?.kind==='image'&&item.url)||item?.poster||(custom&&prefs.index===8?custom:pics[prefs.index]||pics[0])
   body.toggleAttribute('data-mist',!!prefs.enabled&&!reduce.matches)
@@ -569,6 +575,7 @@ function start(ctx){
  render()
  return ()=>{
   alive=false
+  syncMarketCompatibility(false)
   watch.disconnect();cancelAnimationFrame(frame);cancelAnimationFrame(previewFrame);clearTimeout(colourTimer);persistence.destroy();db?.close()
   window.removeEventListener('blur',endPreview)
   preferContrast.removeEventListener('change',render)

@@ -21,7 +21,7 @@ const mistModel=${JSON.stringify(model)};
 const css=${JSON.stringify(styles)},pics=${JSON.stringify(pics)};
 const optics={document,CSS,SVGFEDisplacementMapElement:window.SVGFEDisplacementMapElement,navigator,matchMedia:window.matchMedia.bind(window),ResizeObserver,devicePixelRatio};
 ${src('liquid-glass.js').replace('})(globalThis);','})(optics);').replace('root.addEventListener','window.addEventListener').replaceAll('root.removeEventListener','window.removeEventListener')}
-${['web-runtime.js','web-import.js','scene.js','palette.js','preferences.js','contrast.js','menubar.js','motion.js','effort.js','playback.js','library.js','client.js'].map(src).join('\n')}
+${['web-runtime.js','web-import.js','scene.js','market-compat.js','palette.js','preferences.js','contrast.js','menubar.js','motion.js','effort.js','playback.js','library.js','client.js'].map(src).join('\n')}
 return {name:'dsh-mist-glass',inject:['theme'],apply(ctx){ctx.effect(()=>start(ctx),'Mist glass')}}}});`
 write('pkg/lib/client.js',js)
 write('pkg/host.js', '/*! '+read('NOTICE-MIT.txt','utf8')+' */\n'+src('web-runtime.js')+'\n'+src('host.js'))

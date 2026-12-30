@@ -14,11 +14,13 @@ FIXTURE = """
 <body data-mist data-mist-ink="light">
 <div data-mist-zone="page">
   <section data-dsh-market-root data-dsh-market-plugins-tab="true" class="test_root">
-    <div data-dshm-stuck="true" class="test_head"><button id="market" class="test_tab test_on">发现</button></div>
+    <div id="market-fresh" class="test_head">顶部</div>
+    <div data-dshm-stuck="true" class="test_head"><button id="market" class="test_tab test_on">发现</button><div id="market-error" class="test_err">更新失败</div></div>
     <div id="marketcard" class="test_card test_cardEnter">插件市场</div>
   </section>
   <section data-plugin-tab="discover"><ul class="discover_cards"><li id="entry" class="discover_card" data-market-entry="demo"><button id="entry-open" class="discover_cardOpen">插件</button><span class="discover_cardEnd"><button id="entry-install" aria-disabled="true">安装</button></span></li></ul></section>
   <section data-dsh-market-root class="test_root"><article id="missing" class="test_irow test_irowMissing">未安装条目</article><article id="blocked" class="test_card test_cardBlocked">失败条目</article></section>
+  <section id="fullmarket" data-dsh-market-root data-dsh-market-plugins-tab="true" data-dsh-market-tab="themes" data-dsh-market-fullscreen="true" class="test_root"><div id="full-sticky" class="test_stickyHead">全屏主题</div></section>
   <section class="dshpp-page">
     <nav class="dshpp-page-tabs"><button id="purge" aria-selected="true">状态</button></nav>
     <div id="sw" class="dshpp-sw is-on"><div id="warn" class="dshpp-warn">提示</div></div>
@@ -75,6 +77,11 @@ def run(page):
         page.add_style_tag(content=installed)
     def style(selector, prop):
         return page.locator(selector).evaluate('(e,p)=>getComputedStyle(e).getPropertyValue(p)', prop)
+    def alpha(selector):
+        value = style(selector, 'background-color').strip()
+        if value.startswith('rgba('):
+            return float(value.rsplit(',', 1)[1].rstrip(') '))
+        return 0.0 if value in ('transparent', 'rgba(0, 0, 0, 0)') else 1.0
     for ink in ['dark', 'light']:
         page.evaluate('v=>document.body.dataset.mistInk=v', ink)
         for tab in ['#market', '#view', '#purge']:
@@ -84,6 +91,15 @@ def run(page):
             assert style(card, 'border-radius') == '17px', card
             assert style(card, 'backdrop-filter') == 'none', card
         assert float(style('#missing', 'opacity')) < 1
+        assert style('#market-error', 'border-radius') == '12px'
+        assert style('#market-error', 'border-top-style') == 'solid'
+        assert style('#market-error', 'color') != style('#marketcard', 'color')
+        assert alpha('#market-fresh') < 0.15
+        assert 'blur(' in style('#market', 'backdrop-filter')
+        assert alpha('#fullmarket') < 0.25
+        assert 'gradient' in style('#fullmarket', 'background-image')
+        assert 'blur(' in style('#fullmarket', 'backdrop-filter')
+        assert 'blur(' in style('#full-sticky', 'backdrop-filter')
         if installed:
             assert style('#blocked', 'border-top-color') != style('#marketcard', 'border-top-color')
             page.locator('#entry-open').focus()
