@@ -4,7 +4,7 @@
 
 ## 实机截图
 
-![海边朝霞壁纸下的液态玻璃主题与自动配色](docs/assets/screenshots/mist-dawn.webp)
+![海边朝霞壁纸下的模型菜单与 Max 彩色粒子滑杆](docs/assets/screenshots/mist-dawn.webp)
 
 | 暮霞 · 彩色字体 | 晴川 · 110% 通透度 |
 | --- | --- |
