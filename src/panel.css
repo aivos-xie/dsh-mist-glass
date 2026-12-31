@@ -57,16 +57,56 @@ body:not([data-mist]) #mist-open{color:inherit;background:#8297ab30}
 #mist-panel .import::before{content:"＋";font-size:24px;line-height:1.15}
 #mist-panel label{min-height:43px;gap:12px;font-size:13px}
 #mist-panel input{margin:0;cursor:pointer;appearance:none;border:none}
-#mist-panel input[type=range]{
- flex:1;min-width:0;height:6px;border-radius:99px;corner-shape:round;
- background:var(--mg-rail-fill,linear-gradient(white,white)) left/var(--progress) 100% no-repeat,var(--mg-rail,#ffffff33);
- box-shadow:var(--mg-rail-depth)
+/* The native slider owns the entire hit area. Its centre travels one
+   thumb-width less than the rail, including for nonzero minima. */
+#mist-panel label.mg-slider{
+ display:grid;grid-template-columns:6em minmax(0,1fr) 3.7em;column-gap:clamp(6px,3%,12px);
+ --mg-thumb:29px;--mg-center:calc(var(--mg-thumb)/2 + (100% - var(--mg-thumb))*var(--mg-at));
+ --mg-start-color:oklch(82% .15 84);
+ --mg-mid-color:oklch(73% .16 calc(64 - 62*var(--mg-at)));
+ --mg-tip-color:oklch(67% .205 calc(48 - 119*var(--mg-at)));
 }
+#mist-panel .mg-sampling .mg-slider{grid-template-columns:4em minmax(0,1fr) 3.7em}
+#mist-panel .mg-slider-track,#mist-panel input[type=range]{
+ grid-area:1/2;position:relative;width:100%;min-width:0;border-radius:99px;corner-shape:round
+}
+#mist-panel .mg-slider-track{
+ height:11px;pointer-events:none;background:var(--mg-rail,#ffffff33);box-shadow:var(--mg-rail-depth)
+}
+#mist-panel .mg-slider-fill{container-type:inline-size;overflow:hidden}
+#mist-panel .mg-empty .mg-slider-fill{display:none}
+#mist-panel input[type=range]{height:30px;z-index:1;background:transparent;padding:0}
+#mist-panel input[type=range]:disabled{cursor:default}
+#mist-panel output{grid-area:1/3;text-align:right;font-variant-numeric:tabular-nums}
 #mist-panel input[type=range]::-webkit-slider-thumb{
- appearance:none;width:28px;height:19px;border-radius:99px;corner-shape:round;
- background:var(--mg-lens-shine,white);box-shadow:var(--mg-lens-edge,0 2px 5px #06152e44)
+ appearance:none;width:var(--mg-thumb);height:21px;border-radius:99px;corner-shape:round;
+ background:var(--lg-overlay,var(--mg-lens-shine,white));
+ box-shadow:var(--mg-knob-shadow,var(--mg-lens-edge,0 2px 5px #06152e44))
 }
-#mist-panel output{width:42px;text-align:right;font-variant-numeric:tabular-nums}
+/* Use the effort slider's glints. One drifting field of dots per rail
+   keeps the animation cost independent of the panel's width. */
+#mist-panel .mg-slider-glints{inset:0 14px 0 4px;filter:none;overflow:hidden}
+#mist-panel .mg-slider-glints::before{
+ content:"";position:absolute;inset:0 -10px;
+ background:radial-gradient(circle at 9px 45%,white 1px,transparent 1.6px),
+  radial-gradient(circle at 37px 68%,#fffd .7px,transparent 1.4px),
+  radial-gradient(circle at 62px 31%,#ffffffe8 1px,transparent 1.7px),
+  radial-gradient(circle at 84px 57%,#fff9 .6px,transparent 1.2px);
+ background-size:98px 100%
+}
+#mist-panel .mg-slider-glints i{top:50%;left:24%;animation-delay:var(--mg-delay)}
+#mist-panel .mg-slider-glints i:nth-child(2){left:56%;animation-delay:calc(var(--mg-delay) - .75s)}
+#mist-panel .mg-slider-glints i:nth-child(3){left:85%;scale:.76;animation-delay:calc(var(--mg-delay) - 1.4s)}
+@container (width < 155px){#mist-panel .mg-slider-glints i:nth-child(3){display:none}}
+@container (width < 95px){#mist-panel .mg-slider-glints i:nth-child(2){display:none}}
+@container (width < 48px){#mist-panel .mg-slider-glints i{display:none}}
+@media(prefers-reduced-motion:no-preference){
+ #mist-panel[open] .mg-slider input:enabled ~ .mg-slider-track .mg-slider-glints::before{
+  animation:mg-particle-drift 3.4s ease-in-out var(--mg-delay) infinite alternate
+ }
+}
+#mist-panel .mg-slider input:disabled ~ .mg-slider-track .mg-slider-glints{display:none}
+@keyframes mg-particle-drift{from{opacity:.55;transform:translateX(-7px)}to{opacity:1;transform:translateX(9px)}}
 #mist-panel input[type=checkbox]{box-sizing:border-box;width:43px;height:25px;border-radius:15px;background:rgb(var(--mg-inv,255 255 255)/.23);padding:3px;corner-shape:round}
 #mist-panel input[type=checkbox]::before{display:block;content:"";height:19px;width:19px;background:white;border-radius:50%;box-shadow:0 2px 6px #06152e33}
 #mist-panel input[type=checkbox]:checked{background:#19b87c}
@@ -82,7 +122,13 @@ body:not([data-mist]) #mist-open{color:inherit;background:#8297ab30}
 }
 @keyframes mist-enter{from{opacity:0;transform:translateY(9px) scale(.91)}to{opacity:1;transform:none}}
 @media(max-width:440px){#mist-panel{left:14px;bottom:14px;padding:16px}}
-@media(forced-colors:active),(prefers-reduced-transparency:reduce){#mist-panel{background:Canvas;color:CanvasText}#mist-panel input{appearance:auto}#mist-panel.mist-embedded[open]{background:Canvas;color:CanvasText;backdrop-filter:none;box-shadow:0 0 0 1px CanvasText}}
+@media(forced-colors:active),(prefers-reduced-transparency:reduce){
+ #mist-panel{background:Canvas;color:CanvasText}
+ #mist-panel input{appearance:auto}
+ #mist-panel .mg-slider-track{display:none}
+ #mist-panel input[type=range]::-webkit-slider-thumb{all:revert}
+ #mist-panel.mist-embedded[open]{background:Canvas;color:CanvasText;backdrop-filter:none;box-shadow:0 0 0 1px CanvasText}
+}
 #mist-panel .grid:has(.tile:nth-child(9):not([hidden])) .import{grid-column:1/-1;aspect-ratio:auto;height:36px;flex-direction:row;gap:6px}
 #mist-panel .grid:has(.tile:nth-child(9):not([hidden])) .import::before{font-size:17px}
 #mist-panel #remove{margin-top:8px;background:transparent;box-shadow:none}

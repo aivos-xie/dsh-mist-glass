@@ -141,17 +141,19 @@
     }
     if (!split) sample(depth,'refracted');
     else {
-      // Keep the optical split local to the rim. The screen blend of
-      // opaque disjoint RGB channels reassembles a single opaque color.
+      // Screen only the colour components. On translucent backdrops,
+      // compositing three partially opaque rays stacks their alpha and
+      // produces a dark fringe. Apply the central ray's alpha just once.
       for (let i=0;i<3;i++) {
         sample(depth+(i-1)*spread,'ray'+i);
         const matrix = Array(20).fill(0);
-        matrix[6*i]=1; matrix[18]=1;
+        matrix[6*i]=1; matrix[19]=1;
         primitive('feColorMatrix',{in:'ray'+i,type:'matrix',values:matrix.join(' '),result:'ch'+i});
       }
       for(let i=1;i<=2;i++) primitive('feBlend',{
-        in:i===1?'ch0':'rg',in2:'ch'+i,mode:'screen',result:i===1?'rg':'refracted'
+        in:i===1?'ch0':'rg',in2:'ch'+i,mode:'screen',result:i===1?'rg':'rgb'
       });
+      primitive('feComposite',{in:'rgb',in2:'ray1',operator:'in',result:'refracted'});
     }
     primitive('feColorMatrix',{in:'field',type:'matrix',result:'rim',
       values:'0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0'});

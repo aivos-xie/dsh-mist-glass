@@ -8,7 +8,7 @@ function mistReadPreferences(value,defaults){
  for(const [k,v] of Object.entries(defaults)){
   if(typeof v==='boolean'&&typeof value[k]==='boolean')prefs[k]=value[k]
  }
- for(const [k,min,max] of [['cardShadow',0,100],['cardClear',0,100],['cardBlur',0,40],['clarity',0,100],['blur',4,52],['fog',0,90],['saturation',100,240],['white',0,30],['edge',4,48],['refraction',0,32],['dispersion',0,2]])
+ for(const [k,min,max] of [['cardShadow',0,100],['cardClear',0,100],['cardBlur',0,40],['clarity',0,120],['blur',4,52],['fog',0,90],['saturation',100,240],['white',0,30],['edge',4,48],['refraction',0,32],['dispersion',0,2]])
   if(Number.isFinite(value[k])&&value[k]>=min&&value[k]<=max)prefs[k]=value[k]
  if([15,30,60].includes(value.sceneFps))prefs.sceneFps=value.sceneFps
  if(['normal','clear','bold'].includes(value.type))prefs.type=value.type

@@ -1,6 +1,6 @@
 {
 "name":"dsh-mist-glass",
-"version":"3.8.5",
+"version":"3.9.1",
 "description":"雾境 · 随壁纸自动配色的 DeepSeek Harness 液态玻璃主题",
 "type":"module",
 "main":"./host.js",

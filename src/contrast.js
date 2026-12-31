@@ -14,6 +14,7 @@ function createContrast(body) {
   const clip = x => Math.min(255,Math.max(0,Math.round(x)))
   const observer = new ResizeObserver(schedule)
   const stronger = matchMedia('(prefers-contrast: more)')
+  const rainbow=createMistRainbow(body)
   const zones = [
     ['sidebar','[data-slot="sidebar"] > [class*="_root"]'],
     ['reading','[data-slot="main.conversation"] > [data-phase]:not([data-phase="hero"])'],
@@ -26,7 +27,7 @@ function createContrast(body) {
   let current='', decoded=null, pending=0, grid=null, frame=0, disposed=false, prefs
   let revision=0,key='',profileKey='',profile,loading=false
   const roles=mistRoles
-  let paletteKey='',palette,protection=0
+  let paletteKey='',palette,protection=0,probe=null
   const fallback={family:mistFamilies[0],hue:mistModel.analysis.fallbackHue,ink:'light',center:.04,low:0,high:.08}
   function schedule() {
     if (!frame&&!disposed) frame=requestAnimationFrame(measure)
@@ -65,9 +66,8 @@ function createContrast(body) {
     context.fillStyle='rgba(255,255,255,'+(prefs.white*density/100)+')'
     context.fillRect(0,0,cols,rows)
     const data=context.getImageData(0,0,cols,rows).data
-    // Keep automatic colour stable on resize. A manual point is anchored
-    // to the visible crop, so a change of aspect ratio can move its subject.
-    const signature=[revision,prefs.precision,prefs.point,prefs.point?w/h:'',prefs.fog,prefs.white,density].join('/')
+    // A change of aspect ratio can replace most of the visible cover crop.
+    const signature=[revision,prefs.precision,prefs.point,w/h,prefs.fog,prefs.white,density].join('/')
     if(profileKey!==signature){
       profile=mistWallpaper(data,lightness)
       // A chosen patch drives the hue only. Polarity and legibility
@@ -89,7 +89,12 @@ function createContrast(body) {
       prefs.darkTone,prefs.lightTone,prefs.clarity,prefs.coverage,enhanced].join('/')
     if(signature!==paletteKey){
       palette=mistTextColours(picture,prefs,enhanced,lightness)
-      const ys=roles.map(k=>lightness(...mistRGB(palette[k])))
+      if(prefs.mode==='colorful'&&prefs.family==='auto'&&!enhanced){
+        const hue=picture.hueExact??picture.hue
+        palette.rainbow=mistSpectrumColours(hue,palette.ink)
+        palette.inverse=mistSpectrumColours(hue,palette.ink==='light'?'dark':'light')
+      }
+      const ys=roles.map(k=>palette[k]).concat(palette.rainbow||[]).map(hex=>lightness(...mistRGB(hex)))
       palette.weakest=palette.ink==='light'?Math.min(...ys):Math.max(...ys)
       paletteKey=signature
     }
@@ -99,7 +104,7 @@ function createContrast(body) {
   // A single bounded bisection per pixel replaces the full-frame alpha sweep.
   function prepare(colours,enhanced){
     if(!grid)return
-    if(!enhanced&&(prefs.clarity===100||prefs.coverage===0)&&![...marked.values()].some(r=>r.zone==='sheet'))return
+    if(!enhanced&&prefs.coverage===0&&![...marked.values()].some(r=>r.zone==='sheet'))return
     const luminous=colours.ink==='light'
     const tone=luminous?panel.dark:panel.light
     const clear=enhanced?0:prefs.clarity/100
@@ -111,7 +116,8 @@ function createContrast(body) {
     const frost=Math.max(0,1-clear/panel.clearPivot)
     const bound=enhanced?tone.enhanced:ideal+(tone.normal-ideal)*frost
     const saturation=Number.isFinite(prefs.saturation)?Math.round(100+(prefs.saturation-100)*.42)/100:panel.saturation
-    const stamp=[colours.ink,bound,saturation].join('/')
+    const local=!enhanced&&prefs.coverage>0&&probe
+    const stamp=[colours.ink,bound,saturation,local?.pattern].join('/')
     if(grid.stamp===stamp)return
     grid.stamp=stamp
     const target=tone.rgb
@@ -129,10 +135,20 @@ function createContrast(body) {
     }
     const {levels,data}=grid
     const [red,green,blue]=panel.luma
-    for(let n=0;n<levels.length;n++) {
-      const i=n*4,r=data[i],g=data[i+1],b=data[i+2]
+    function required(pixels,n){
+      const i=n*4,r=pixels[i],g=pixels[i+1],b=pixels[i+2]
       const y=red*r+green*g+blue*b
-      levels[n]=cover(clip(y+(r-y)*saturation),clip(y+(g-y)*saturation),clip(y+(b-y)*saturation))
+      return cover(clip(y+(r-y)*saturation),clip(y+(g-y)*saturation),clip(y+(b-y)*saturation))
+    }
+    for(let n=0;n<levels.length;n++)levels[n]=required(data,n)
+    if(local){
+      // Correct local video changes without changing the chosen ink or hue.
+      const extra=Uint8Array.from({length:local.cols*local.rows},(_,i)=>required(local.data,i))
+      for(let y=0,n=0;y<grid.rows;y++){
+        const row=Math.floor((y+.5)*local.rows/grid.rows)*local.cols
+        for(let x=0;x<grid.cols;x++,n++)
+          levels[n]=Math.max(levels[n],extra[row+Math.floor((x+.5)*local.cols/grid.cols)])
+      }
     }
   }
   function box(rect) {
@@ -161,19 +177,20 @@ function createContrast(body) {
   // A very small, soft alpha map. Keep wave ridges and the colour of the
   // dunes visible while protecting a paragraph that crosses a bright patch.
   function mask(area,ink,clear,guard,coverage) {
-    if(!area||!paint||clear>=1||coverage===0)return 'none'
-    // On near-black/white splits an opaque pane would erase one whole side.
-    // Let the user trade detail for contrast by lowering clarity.
+    if(!area||!paint||coverage===0)return 'none'
+    // Use the same ceiling for split scenes. A large dark or bright patch
+    // may cover the whole sidebar. The pane percentile limits actual opacity.
     const {clearPivot}=panel
-    const split=profile.low<budget.splitLow&&profile.high>budget.splitHigh
-    // A hard cut may put a white video frame behind pale text.
-    const cut=ink==='light'&&palette.weakest<.8 ? .68 : mistModel.video.cutAlpha
-    const pivot=guard===2?cut:split?budget.splitCap:budget.maxAlpha
-    const scale=Math.min(1,(1-clear)/(1-clearPivot))
-    const cap=clear>=clearPivot?pivot*scale:1-(1-pivot)*clear/clearPivot
-    const floor=guard===2?pivot:guard===1?budget.softCap:0
+    // Saturated colours have less headroom in either direction after a cut.
+    const strongCut=ink==='light'?palette.weakest<.8:palette.weakest>.03
+    const cut=strongCut?mistModel.video.strongCutAlpha:mistModel.video.cutAlpha
+    const pivot=guard===2?cut:budget.maxAlpha
+    const cap=clear>=clearPivot?pivot:1-(1-pivot)*clear/clearPivot
+    // A mixed frame may have a bright sky above dark ground. Use the live
+    // spatial map there, reserving a full blanket for whole-frame cuts.
+    const floor=probe?0:guard===2?pivot:guard===1?budget.softCap:0
     let limit=Math.round(cap*255)
-    const minimum=Math.min(limit,Math.round(floor*scale*255))
+    const minimum=Math.min(limit,Math.round(floor*255))
     if(!limit)return 'none'
     const {cols,rows,levels}=grid, bright=ink==='light'
     // The slider is a target percentile of sampled points, not a
@@ -193,7 +210,10 @@ function createContrast(body) {
     // coarser protection field while keeping fine detail on clear glass.
     const frosted=Math.max(0,1-prefs.clarity/100/clearPivot)
     const spread=1+frosted
-    const peakBoost=panel.mean*frosted*.5
+    // Keep smoothing from exposing white or black seams on sharp stripes.
+    const split=profile.low<budget.splitLow&&profile.high>budget.splitHigh
+    const radius=panel.radius+(split?1:0)
+    const peakBoost=split?panel.mean:panel.mean*frosted*.5
     const xStep=Math.max(1,Math.round(spread*(area.endX-area.x)/panel.maskCols))
     const yStep=Math.max(1,Math.round(spread*(area.endY-area.y)/panel.maskRows))
     const w=matte.width=Math.ceil((area.endX-area.x)/xStep)
@@ -203,15 +223,15 @@ function createContrast(body) {
     for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
       const x0=area.x+x*xStep,y0=area.y+y*yStep
       let peak=0,sum=0,count=0
-      for(let j=Math.max(0,y0-panel.radius*yStep);j<Math.min(rows,y0+(1+panel.radius)*yStep);j++)
-        for(let i=Math.max(0,x0-panel.radius*xStep);i<Math.min(cols,x0+(1+panel.radius)*xStep);i++) {
+      for(let j=Math.max(0,y0-radius*yStep);j<Math.min(rows,y0+(1+radius)*yStep);j++)
+        for(let i=Math.max(0,x0-radius*xStep);i<Math.min(cols,x0+(1+radius)*xStep);i++) {
           const a=levels[j*cols+i]
           peak=Math.max(peak,a);sum+=a;count++
         }
       const k=4*(y*w+x)
       d[k]=rgb[0];d[k+1]=rgb[1];d[k+2]=rgb[2]
       const alpha=(panel.peak+peakBoost)*peak+(panel.mean-peakBoost)*sum/count
-      d[k+3]=Math.min(limit,Math.max(minimum,Math.round(alpha*scale)))
+      d[k+3]=Math.min(limit,Math.max(minimum,Math.round(alpha)))
       total+=d[k+3]
     }
     if(!total) return 'none'
@@ -222,7 +242,7 @@ function createContrast(body) {
   // There is no material under the Windows title controls. Choose a single
   // foreground for each control group from its strip of the wallpaper.
   function titleInk(area,colours){
-    if(!area||prefs.ink!=='auto')return colours.primary
+    if(!area)return colours.primary
     const {cols,data}=grid
     let score=0,n=0
     for(let y=area.y;y<area.endY;y++)for(let x=area.x;x<area.endX;x++){
@@ -273,7 +293,7 @@ function createContrast(body) {
     const strip=grid&&box({left:inset?.width||width-panel.captionWidth,right:width,top:0,bottom:inset?.height||panel.captionHeight})
     const menuStrip=grid&&box({left:0,right:155,top:0,bottom:inset?.height||panel.captionHeight})
     const live=!!document.getElementById('mist-media')?.matches('[data-state=ready]')
-    const guard=live&&!enhanced&&prefs.clarity<100&&prefs.coverage>0?protection:0
+    const guard=live&&!enhanced&&prefs.coverage>0?protection:0
     if(guard&&body.dataset.mistProtection!==String(guard))body.dataset.mistProtection=String(guard)
     if(!guard)delete body.dataset.mistProtection
     const pendingStyles=[]
@@ -297,7 +317,7 @@ function createContrast(body) {
     }
     if(body.dataset.mistFamily!==colours.family.id)body.dataset.mistFamily=colours.family.id
     const preview=document.getElementById('mg-colour')
-    const name=colours.family.name+' · '+(ambient==='dark'?'深色':'浅色')
+    const name=(colours.rainbow?'彩虹':colours.family.name)+' · '+(ambient==='dark'?'深色':'浅色')
     if(preview&&preview.textContent!==name)preview.textContent=name
     if(preview&&preview.title!==colours.primary.toUpperCase())preview.title=colours.primary.toUpperCase()
     const hex=document.getElementById('mg-hex')
@@ -312,16 +332,19 @@ function createContrast(body) {
     if(body.style.getPropertyValue('--mg-caption')!==symbol)body.style.setProperty('--mg-caption',symbol)
     const title=titleInk(menuStrip,colours)
     if(body.style.getPropertyValue('--mg-title-ink')!==title)body.style.setProperty('--mg-title-ink',title)
+    const titleLight=lightness(...mistRGB(title))>contrast.pivot
+    rainbow.update(colours.rainbow,titleLight===(ambient==='light')?colours.rainbow:colours.inverse)
     for(const args of pendingStyles)tag(...args)
     document.getElementById('mist-panel')?.setAttribute('data-tone',ambient)
   }
-  function protect(level){
-    if(protection===level||disposed)return
-    protection=level
+  function protect(level,frame){
+    if(disposed||protection===level&&probe===frame)return
+    protection=level;probe=frame
     schedule()
   }
   function reset(){
-    protection=0
+    rainbow.update(null)
+    protection=0;probe=null
     pending++;current=''
     loading=false
     clearSample()
@@ -379,6 +402,9 @@ function createContrast(body) {
   }
   function update(image,settings,rescan=true) {
     prefs=mistColourPrefs(settings)
+    // The extension above 100 fades the solved backdrop in CSS. Its base
+    // exposure and the automatic ink decision stay at zero glass density.
+    if(prefs.clarity>100)prefs={...prefs,clarity:100}
     if(rescan)sync()
     if(!body.hasAttribute('data-mist'))return
     if(current!==image){

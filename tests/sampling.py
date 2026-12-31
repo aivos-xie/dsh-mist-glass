@@ -77,7 +77,11 @@ def check(p):
     tap('#mg-scope')
     assert p.locator('#coverage').input_value()=='95'
     slider('clarity',100)
-    assert p.locator('#coverage').is_disabled() and alpha_map()=='none'
+    assert p.locator('#coverage').is_enabled() and alpha_map().startswith('url(')
+    slider('coverage',0)
+    assert alpha_map()=='none'
+    slider('coverage',95)
+    assert alpha_map().startswith('url(')
     slider('clarity',88)
     tap('#contrast')
     assert p.locator('#coverage').is_disabled()

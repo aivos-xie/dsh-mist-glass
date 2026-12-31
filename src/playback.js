@@ -1,22 +1,25 @@
-// Recheck a tiny cover crop of the video itself. The foreground stays frozen.
-// Only a change of protection level asks the existing panels to repaint.
-function guardMistVideo(video,prefs,tones){
+// Brief cuts only change the glass. A long reversal can also replace an
+// unrepresentative opening frame, using the same tiny probes as the guard.
+function guardMistVideo(video,prefs,tones,resample){
  const body=document.body,canvas=document.createElement('canvas')
- const {video:v,contrast:{offset,readable,quantile},fallback:{severe}}=mistModel
+ const {video:v,analysis:{crossover},contrast:{offset,readable,quantile},fallback:{severe}}=mistModel
  const cols=32,rows=20
  canvas.width=cols;canvas.height=rows
  const ctx=canvas.getContext('2d',{willReadFrequently:true}),blocks=new Uint8Array(16)
  let timer,lastTime,previous,lowSince,goodSince,raisedAt,softSince,level=0
- function protect(next){
-  if(level===next)return
-  level=next;tones.protect(level)
+ let mismatchSince,lastProbe,previousInk,pattern=0
+ function protect(next,problem=0,data){
+  if(level===next&&pattern===problem)return
+  level=next;pattern=problem
+  tones.protect(level,problem?{cols,rows,data,pattern:problem}:null)
  }
  function reset(){
-  previous=lowSince=goodSince=softSince=null
+  previous=lowSince=goodSince=softSince=mismatchSince=null
   protect(0)
  }
  function check(){
-  if(prefs.clarity>=100||mistColourPrefs(prefs).coverage===0||body.hasAttribute('data-mist-contrast')||!body.hasAttribute('data-mist'))return reset()
+  const colour=mistColourPrefs(prefs)
+  if(colour.coverage===0||body.hasAttribute('data-mist-contrast')||!body.hasAttribute('data-mist'))return reset()
   if(video.paused||document.hidden||video.seeking||video.readyState<2||video.currentTime===lastTime)return
   const ink=tones.weakest()
   if(ink==null||!innerWidth||!innerHeight)return
@@ -28,33 +31,54 @@ function guardMistVideo(video,prefs,tones){
    ctx.drawImage(video,(w-cw)/2,(h-ch)/2,cw,ch,0,0,cols,rows)
    ctx.fillStyle='rgba(0,7,13,'+prefs.fog/100+')'
    ctx.fillRect(0,0,cols,rows)
-   ctx.fillStyle='rgba(255,255,255,'+prefs.white*(1-prefs.clarity/100)/100+')'
+   ctx.fillStyle='rgba(255,255,255,'+prefs.white*Math.max(0,1-prefs.clarity/100)/100+')'
    ctx.fillRect(0,0,cols,rows)
    data=ctx.getImageData(0,0,cols,rows).data
   }catch{return destroy()} // Unreadable media can still play without the guard.
-  const fg=ink+offset
+  const fg=ink+offset,polarity=body.dataset.mistInk,pale=polarity==='light'
   blocks.fill(0)
-  let pass=0
+  let pass=0,opposite=0
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
    const i=(y*cols+x)*4
    const bg=mistLuma(data[i],data[i+1],data[i+2])+offset
+   if(pale?bg>crossover*1.25:bg<crossover*.8)opposite++
    if(Math.max(bg,fg)>=readable*Math.min(bg,fg)){
     pass++
     blocks[Math.floor(y*4/rows)*4+Math.floor(x*4/cols)]++
    }
   }
-  const now=performance.now(),coverage=pass/(cols*rows),local=Math.min(...blocks)*16/(cols*rows)
+  const now=performance.now(),coverage=pass/(cols*rows)
+  // Only refresh the spatial correction when a different part of the
+  // picture becomes unreadable. Reuse this probe, without decoding a still.
+  let problem=0
+  for(let i=0;i<blocks.length;i++)
+   if(blocks[i]*blocks.length/(cols*rows)<v.localCrashCoverage)problem|=1<<i
+  // Ignore sparse highlights, near-midtones and time spent decoding, paused
+  // or hidden. Recheck the full polarity decision before decoding a new still.
+  if(previousInk!==polarity||now-lastProbe>v.probeMs*2.5)mismatchSince=null
+  previousInk=polarity;lastProbe=now
+  if(colour.ink==='auto'&&opposite>=cols*rows*.65&&coverage<severe){
+   mismatchSince??=now
+   if(now-mismatchSince>=v.adaptMs){
+    mismatchSince=null
+    if(mistWallpaper(data,mistLuma).ink!==polarity)resample()
+   }
+  }else mismatchSince=null
   const crash=coverage<v.crashCoverage||coverage<v.dropCeiling&&previous!=null&&previous-coverage>=v.dropCoverage
   previous=coverage
-  const localDrop=local<v.localCrashCoverage
+  const localDrop=!!problem
   if(coverage<1-quantile||localDrop){
    goodSince=null;lowSince??=now
    const desired=crash||coverage<severe?2:1
    if(desired===1)softSince??=now
    else softSince=null
+   // Only a reversal across the whole frame needs a uniform safety layer.
+   // Include partially failing frames even if no single block has crashed.
+   const spatial=problem===0xffff?0:problem||0x10000
    if(desired>level&&(crash||(localDrop&&coverage<1-quantile)||now-lowSince>=v.sustainedMs)){
-    raisedAt=now;protect(desired)
-   }else if(level===2&&softSince!=null&&now-softSince>=v.sustainedMs)protect(1)
+    raisedAt=now;protect(desired,spatial,data)
+   }else if(level===desired||level===2&&desired===1&&now-softSince>=v.sustainedMs)
+    protect(desired,spatial,data)
   }else{
    lowSince=softSince=null
    if(coverage<v.releaseCoverage)goodSince=null
@@ -63,7 +87,7 @@ function guardMistVideo(video,prefs,tones){
   }
  }
  function start(){if(!timer&&!video.paused)timer=setInterval(check,v.probeMs)}
- function pause(){clearInterval(timer);timer=null;previous=lowSince=goodSince=softSince=null}
+ function pause(){clearInterval(timer);timer=null;previous=lowSince=goodSince=softSince=mismatchSince=null}
  function destroy(){
   pause();reset()
   video.removeEventListener('playing',start)
@@ -153,12 +177,13 @@ function createMistPlayback({panel,$,prefs,change,tones,recover}){
   if(iframe)iframe.style.opacity='1'
   status()
  }
- function accept(image){
-  if(sample&&!resampling)return
+ function accept(image,adaptive=false){
+  if(sample&&!resampling&&!adaptive)return
   const manual=resampling
   clearTimeout(requestTimer);resampling=false
   sample=image;tones.update(sample,prefs)
-  if(video){stopGuard?.();stopGuard=guardMistVideo(video,prefs,tones)}
+  // Keep the current mask in place until the new still has decoded.
+  if(video&&!adaptive){stopGuard?.();stopGuard=guardMistVideo(video,prefs,tones,()=>readVideo(true))}
   tools()
   if(manual)note.textContent='已按当前画面重新配色。'
  }
@@ -167,8 +192,8 @@ function createMistPlayback({panel,$,prefs,change,tones,recover}){
   clearTimeout(requestTimer);resampling=false
   tools();note.textContent='没有读到可用画面，已保留原配色。'
  }
- function readVideo(){
-  if(video&&video.readyState>=2)try{return accept(mgSample(video))}catch{}
+ function readVideo(adaptive=false){
+  if(video&&video.readyState>=2)try{return accept(mgSample(video),adaptive)}catch{}
   unreadable()
  }
  function onFrame(e){
@@ -267,7 +292,7 @@ function createMistPlayback({panel,$,prefs,change,tones,recover}){
   v.onloadeddata=()=>{
    if(v!==video)return
    ready()
-   // Freeze the representative frame even when the video loops or seeks.
+   // Start with a representative frame just past the opening cut.
    sampleTimer=setTimeout(()=>{if(v===video&&!sample)readVideo()},460)
   }
   deadline=setTimeout(()=>fail('视频加载超时'),20000)

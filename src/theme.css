@@ -2,6 +2,7 @@
    layer, not an inherited variable on every chat node. */
 @property --mist-fog {syntax:"<number>";inherits:false;initial-value:.1}
 @property --mg-density {syntax:"<number>";inherits:false;initial-value:.12}
+@property --mg-pane-alpha {syntax:"<number>";inherits:false;initial-value:1}
 @property --mg-pane-factor {syntax:"<number>";inherits:false;initial-value:.03672}
 @property --mg-side-factor {syntax:"<number>";inherits:false;initial-value:.0705}
 @property --mg-layer-blur {syntax:"<length>";inherits:false;initial-value:28px}
@@ -11,6 +12,7 @@
 /* Forward only to the surface that paints the glass, not to the message tree. */
 #mist-media::after,body[data-mist] [data-shortcut-modal=settings]::before{--mist-fog:inherit}
 body[data-mist] [data-mist-zone]::before{
+ --mg-pane-alpha:inherit;
  --mg-density:inherit;--mg-pane-factor:inherit;--mg-side-factor:inherit;
  --mg-layer-blur:inherit;--mg-layer-white:inherit;--mg-layer-saturation:inherit;--mg-layer-mini:inherit;
  --mist-blur:var(--mg-layer-blur);--mist-glass-opacity:var(--mg-layer-white);
@@ -69,7 +71,6 @@ body[data-mist], body[data-mist] [data-mist-zone] {
  /* The model and settings sliders use the same inset rail and glass thumb. */
  --mg-rail:rgb(var(--mg-inv)/.15);
  --mg-rail-depth:inset 0 1px 2px #04132221,0 1px #ffffff38;
- --mg-rail-fill:linear-gradient(90deg,color-mix(in srgb,var(--mg-accent) 72%,var(--mg-ink)),var(--mg-accent));
  --mg-lens-shine:linear-gradient(165deg,#fffffff5 0%,#ffffffe0 24%,#ffffff95 55%,#ffffffc9 84%,#fff 100%);
  --mg-lens-edge:inset 1px 1px #fff,inset -1px -1px #ffffffbd,inset 0 -2px 4px #94baca29,0 0 0 .5px #0c35521c,0 2px 5px #031a3540,0 5px 13px #06193417;
  --mg-round:25px;
