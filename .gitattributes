@@ -1,6 +1,8 @@
 /vendor/webwallgl/webwallgl.global.min.js -text
 /vendor/webwallgl/LICENSE text eol=lf
 /vendor/webwallgl/MPL-2.0.txt text eol=lf
+/vendor/webwallgl/NOTICE.txt text eol=lf
+/NOTICE-MIT.txt text eol=crlf
 *.tgz binary
 # Preserve the exact bytes checked against the distributed archive.
 /pkg/host.js -text whitespace=cr-at-eol

@@ -1,8 +1,18 @@
 # 雾境 · DeepSeek Harness 液态玻璃主题
 
-[![在线预览](docs/assets/screenshots/preview-sea.webp)](https://aivos-xie.github.io/dsh-mist-glass/)
+[在线预览](https://aivos-xie.github.io/dsh-mist-glass/) · [插件市场](https://awesome-dsh-plugin.com/p/aivos-xie/dsh-mist-glass/) · [下载雾境 3.9.1 安装包](https://raw.githubusercontent.com/aivos-xie/dsh-mist-glass/main/dsh-mist-glass-3.9.1.tgz)
 
-[在线预览](https://aivos-xie.github.io/dsh-mist-glass/) · [下载雾境 3.9.1 安装包](https://raw.githubusercontent.com/aivos-xie/dsh-mist-glass/main/dsh-mist-glass-3.9.1.tgz)
+## 实机截图
+
+![深海壁纸与自动配色的会话界面](docs/assets/screenshots/mist-deep.webp)
+
+| 暮霞 · 彩色字体 | 晴川 · 110% 通透度 |
+| --- | --- |
+| ![暮霞壁纸下，正文和侧栏逐字着色](docs/assets/screenshots/mist-sunset.webp) | ![晴川壁纸下的深色文字和透明面板](docs/assets/screenshots/mist-mountains.webp) |
+| **潮汐 · 深色背景的彩色字体** | **玻璃设置 · 渐变粒子滑杆** |
+| ![潮汐壁纸上的多彩文字](docs/assets/screenshots/mist-ocean.webp) | ![控制面板上的彩色滑杆与 120% 通透度](docs/assets/screenshots/mist-panel.webp) |
+
+## 版本更新
 
 **3.9.1** 「玻璃」里的 12 根滑杆沿用思考强度的玻璃滑块和闪烁星点。拖动时，填充色从金橙过渡到粉紫，滑块跟着变色。开启系统的「减少动态效果」后，星点保持静止。修复浅色背景上「对话」选中项的黑边，减少视频壁纸局部明暗变化引起的整片泛白。面板通透度上限提高到 120%。
 
