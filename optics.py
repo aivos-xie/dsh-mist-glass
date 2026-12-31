@@ -31,7 +31,7 @@ with sync_playwright() as w:
  print('moving backdrop, CSS fallback and automatic SVG selection passed')
  p.set_content('<div data-slot="root"><div class="x_frame"><div data-composer-card style="height:100px"><input id="text"></div></div></div>')
  p.evaluate("window.__ModuleLoader__={load(m){m.factory().apply({effect(fn){window.cleanup=fn()}})}}")
- p.add_script_tag(path='pkg/lib/client.js')
+ p.add_script_tag(path='lib/client.js')
  p.locator('#text').fill('glass')
  assert p.locator('#text').input_value()=='glass'
  for width in (355,840):

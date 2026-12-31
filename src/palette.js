@@ -126,13 +126,12 @@ function mistWallpaper(data,luma){
 function mistTextColours(profile,prefs,enhanced,luma){
  const base=mistClassic(profile,prefs,enhanced,luma,mistModel)
  if(prefs.mode!=='colorful'||enhanced||prefs.family!=='auto'||!profile.samples)return base
- const support=mistGlassSupport(prefs,mistModel)
+ const support=mistGlassSupport(prefs)
  if(support<1&&!profile.sorted){profile.samples.sort();profile.sorted=true}
  return mistColorful(profile,base,luma,mistModel,support)
 }
-function mistGlassSupport(prefs,model){
- const density=Math.min(1,(1-prefs.clarity/100)/(1-model.panel.clearPivot))
- return density*Math.min(1,(prefs.coverage??95)/95)
+function mistGlassSupport(prefs){
+ return Math.min(1,(prefs.coverage??95)/95)
 }
 function mistClassic(profile,prefs,enhanced,luma,model){
  const {contrast:c,roles:r,split}=model
@@ -152,7 +151,7 @@ function mistClassic(profile,prefs,enhanced,luma,model){
   return {family,ink,primary:locked?family[ink]:role(0),secondary:role(r.secondary),tertiary:role(r.tertiary),
    caption:role(r.caption),dimmed:role(r.dimmed),link:linkColour,mixed}
  }
- const bands=!enhanced&&prefs.clarity===100&&prefs.family==='auto'&&prefs.ink==='auto'&&profile.bands
+ const bands=!enhanced&&prefs.clarity===100&&!prefs.coverage&&prefs.family==='auto'&&prefs.ink==='auto'&&profile.bands
  if(bands){
   // Between the bands the two edge contrasts multiply to gap. Equalise
   // them in log space, keeping at least AA on the selected ink's side.
@@ -190,7 +189,7 @@ function mistClassic(profile,prefs,enhanced,luma,model){
  // The desktop standard preset keeps the stronger 3.7 endpoints. Allow the
  // kit's softer reference colours only when the pane can supply contrast.
  const colorful=prefs.mode==='colorful'&&!enhanced&&prefs.family==='auto'
- const support=colorful?mistGlassSupport(prefs,model):0
+ const support=colorful?mistGlassSupport(prefs):0
  const colorCap=(pale||reversed)&&profile.high-profile.low>c.wide?c.wideLimit:c.colorfulLimit
  const cap=enhanced?1:limit+(colorCap-limit)*support
  const standard=mixed?c.mixedTarget:c.standardTarget

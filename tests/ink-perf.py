@@ -19,7 +19,7 @@ with sync_playwright() as pw:
       }
       window.traceInk=[]
     }""")
-    src=(ROOT/'pkg/lib/client.js').read_text('utf8')
+    src=(ROOT/'lib/client.js').read_text('utf8')
     marker='function mistWallpaper(data,luma){'
     assert src.count(marker)==1
     src=src.replace(marker,marker+'window.sampleCount=(window.sampleCount||0)+1;')
@@ -52,6 +52,24 @@ with sync_playwright() as pw:
     assert result['characters']>35000 and result['scrolled']>500
     assert result['samples']==result['reads']==result['highlights']==0
     assert result['colours']==1
+    p.locator('[data-family=colorful]').evaluate('e=>e.click()')
+    p.wait_for_function("CSS.highlights.size===8 && [...CSS.highlights.values()].every(h=>h.size>0)")
+    result=p.evaluate("""async()=>{
+      const el=document.querySelector('#feed')
+      const start=sampleCount
+      let peak=0
+      for(let i=0;i<30;i++){
+        el.scrollTop+=85
+        el.lastChild.firstChild.appendData('流')
+        await new Promise(requestAnimationFrame)
+        peak=Math.max(peak,[...CSS.highlights.values()].reduce((sum,h)=>sum+h.size,0))
+      }
+      return {peak, samples:sampleCount-start,reads:textReads}
+    }""")
+    print('rainbow',result)
+    assert 100 < result['peak'] < 5000 and result['samples']==result['reads']==0
+    p.locator('[data-family=auto]').evaluate('e=>e.click()')
+    p.wait_for_function('CSS.highlights.size===0')
     p.locator('#wall .grid:not(#mg-collection) .tile').nth(1).evaluate('e=>e.click()')
     p.wait_for_function("window.sampleCount>=2")
     b.close()

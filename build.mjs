@@ -1,4 +1,4 @@
-import {readFileSync as read,writeFileSync as write} from 'node:fs'
+import {readFileSync as read,writeFileSync as write,copyFileSync,mkdirSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {buildSceneEngine} from './scene-engine.mjs'
 const src=f=>read('src/'+f,'utf8')
@@ -21,7 +21,12 @@ const mistModel=${JSON.stringify(model)};
 const css=${JSON.stringify(styles)},pics=${JSON.stringify(pics)};
 const optics={document,CSS,SVGFEDisplacementMapElement:window.SVGFEDisplacementMapElement,navigator,matchMedia:window.matchMedia.bind(window),ResizeObserver,devicePixelRatio};
 ${src('liquid-glass.js').replace('})(globalThis);','})(optics);').replace('root.addEventListener','window.addEventListener').replaceAll('root.removeEventListener','window.removeEventListener')}
-${['web-runtime.js','web-import.js','scene.js','market-compat.js','palette.js','preferences.js','contrast.js','menubar.js','motion.js','effort.js','playback.js','library.js','client.js'].map(src).join('\n')}
+${['web-runtime.js','web-import.js','scene.js','market-compat.js','palette.js','preferences.js','rainbow.js','contrast.js','menubar.js','motion.js','effort.js','playback.js','library.js','client.js'].map(src).join('\n')}
 return {name:'dsh-mist-glass',inject:['theme'],apply(ctx){ctx.effect(()=>start(ctx),'Mist glass')}}}});`
 write('lib/client.js',js)
 write('host.js', '/*! '+read('NOTICE-MIT.txt','utf8')+' */\n'+src('web-runtime.js')+'\n'+src('host.js'))
+
+// Stage only the four plugin files for npm pack.
+mkdirSync('checks/package/lib',{recursive:true})
+for(const file of ['package.json','host.js','lib/client.js','cordis.patch.yml'])
+ copyFileSync(file,'checks/package/'+file)

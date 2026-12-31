@@ -291,7 +291,11 @@ function setupMenubar(body,showTheme) {
     skin.textContent=`
      [role="menubar"]{padding:2px;background:none;box-shadow:none;backdrop-filter:none}
      [role="menubar"] button{height:28px;padding-inline:11px;border-radius:7px;font-weight:600;color:var(--mg-title-ink,var(--mg-ink));background:none}
-     [role="menubar"] button:is(:hover,[aria-expanded=true]){background:color-mix(in srgb,currentColor 12%,transparent)}
+     :host-context(body[data-mist-rainbow]) [role="menubar"] button{
+       background-image:var(--mg-title-strip);background-clip:text;-webkit-text-fill-color:transparent
+     }
+     [role="menubar"] button:is(:hover,[aria-expanded=true]){background-color:color-mix(in srgb,currentColor 12%,transparent)}
+     :host-context(body[data-mist-rainbow]) button:is(:hover,[aria-expanded=true]){box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 28%,transparent)}
      [role="menubar"] button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
      @media(prefers-reduced-motion:no-preference){[role="menubar"] button{transition:background-color .16s,scale .2s}button:active{scale:.96}}`
     shadow.append(skin)

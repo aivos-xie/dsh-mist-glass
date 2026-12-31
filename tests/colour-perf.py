@@ -30,7 +30,7 @@ with sync_playwright() as pw:
       window.pane=document.querySelector('[data-phase=active]')
       window.selectWall=i=>document.querySelectorAll('#wall .grid:not(#mg-collection) .tile')[i].click()
     }""")
-    page.add_script_tag(path=str(ROOT/'pkg/lib/client.js'))
+    page.add_script_tag(path=str(ROOT/'lib/client.js'))
     page.wait_for_function('draws>0 && document.body.dataset.mistFamily==="aqua"')
     # Finish an old selection after the newest palette has already painted.
     page.evaluate('()=>{window.hold=true;selectWall(1)}')

@@ -1,1 +1,9 @@
-{"screenshots":["docs/assets/screenshots/preview-sea.webp","docs/assets/screenshots/preview-ice.webp","docs/assets/screenshots/preview-rose.webp","docs/assets/screenshots/preview-dune.webp"]}
+{
+  "screenshots": [
+    "docs/assets/screenshots/mist-deep.webp",
+    "docs/assets/screenshots/mist-sunset.webp",
+    "docs/assets/screenshots/mist-mountains.webp",
+    "docs/assets/screenshots/mist-ocean.webp",
+    "docs/assets/screenshots/mist-panel.webp"
+  ]
+}

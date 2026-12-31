@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-from browser import ImageColor, contrast, load, raster
+from browser import ImageColor, contrast, input_picture, load, raster
 
 
 def settle(page):
@@ -46,7 +46,10 @@ def panes(page):
         const roles = ['primary', 'secondary', 'tertiary', 'caption', 'dimmed', 'link']
         const palette = node => {
             const style = getComputedStyle(node)
-            return roles.map(role => style.getPropertyValue('--mist-type-' + role).trim())
+            const colors = roles.map(role => style.getPropertyValue('--mist-type-' + role).trim())
+            if (body.hasAttribute('data-mist-rainbow'))
+                for(let i=0;i<8;i++)colors.push(style.getPropertyValue('--mg-rainbow-'+i).trim())
+            return colors
         }
         const global = palette(body)
         return ['reading', 'sidebar'].map(zone => {
@@ -93,7 +96,7 @@ def measure(page, name):
               f"secondary={coverage[1]:.1%} worst-role={coverage.min():.1%} "
               f"primary-p10={np.percentile(ratios[..., 0], 10):.2f} mask-peak={peak:.1%}")
         assert coverage.min() >= .95, (name, area['zone'], coverage)
-        assert peak <= .52 + .5/255, (name, area['zone'], peak)
+        assert peak <= .72 + .5/255, (name, area['zone'], peak)
     return areas[0]['colors'], max(peaks)
 
 
@@ -117,7 +120,8 @@ def check(page):
             if name == '冰绡' and mode == 'colorful':
                 assert peak > 0, 'Expected a protective map on the mixed wallpaper'
                 clarity(page, 100)
-                assert all(area['map'] == 'none' for area in panes(page))
+                assert any(peak_alpha(a['map']) > 0 for a in panes(page))
+                measure(page, 'colorful full clarity')
                 clarity(page, 88)
                 assert any(peak_alpha(a['map']) > 0 for a in panes(page))
     assert palettes['standard'] != palettes['colorful'], 'Mode switch had no effect'
@@ -141,6 +145,14 @@ def check(page):
     page.wait_for_selector('body:not([data-mist-contrast])', state='attached')
     settle(page)
     assert colorful.is_enabled() and panes(page)[0]['colors'] == palettes['colorful'][2]
+    for mode in ('standard','colorful'):
+        page.locator(f'[data-colour-mode={mode}]').evaluate('b=>b.click()')
+        for paper in ('split','inverse','stripe','gradient'):
+            input_picture(page, paper)
+            for clear in (88,100):
+                clarity(page,clear)
+                colors, peak = measure(page,f'{mode} {paper} {clear}')
+                assert len(colors)==(14 if mode=='colorful' else 6) and peak>0
 
 
 if __name__ == '__main__':

@@ -1,7 +1,7 @@
 // Smoke-test the local library through the exact DSH registration interface.
 // No project is launched and no private asset paths are printed.
 import assert from 'node:assert/strict'
-import {apply} from '../pkg/host.js'
+import {apply} from '../host.js'
 let close,handler,unregistered=false
 apply({effect(fn){close=fn()},webServer:{register(route){
  assert.equal(route.path,'/mist-glass/library')

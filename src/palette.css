@@ -15,9 +15,15 @@ body[data-mist][data-mist-clear] [data-chat-flow] :is([data-turn-process],[data-
  backdrop-filter:none;box-shadow:var(--mg-hairline)!important
 }
 /* Use the host's text size as the baseline. Keep code, math, emoji, icon
-   paths and the user's font family intact. No per-glyph paint or glow. */
-body[data-mist] :is([data-mist-zone],[data-menu-material],[data-composer-seat],[data-chat-flow],#mist-panel,#mist-menu){
+   paths and the user's font family intact. */
+body[data-mist] :is([data-mist-zone],[data-menu-material],[data-composer-seat],[data-chat-flow]),
+body[data-mist] :is(#mist-panel,#mist-menu){
  text-shadow:none
+}
+/* Once the user fades the safety layer, keep a fine contrasting edge
+   local to the text without whitening or darkening the whole picture. */
+body[data-mist][data-mist-extra] :is([data-mist-zone=sidebar],[data-mist-zone=reading],[data-chat-flow],[data-mist-zone=right],[data-mist-zone=page]){
+ text-shadow:0 0 1px rgb(var(--mg-frost-rgb)/.96),0 1px 2px rgb(var(--mg-frost-rgb)/.8)
 }
 body[data-mist][data-mist-type=clear]{--mg-prose-weight:500;--mg-label-weight:600;--mg-type-step:1px}
 body[data-mist][data-mist-type=bold]{--mg-prose-weight:600;--mg-label-weight:700;--mg-type-step:2px}
@@ -154,3 +160,27 @@ body[data-mist][data-mist-type]:not([data-mist-type=normal]) .dshpp-page :is(.ds
  #mist-panel .mg-families button{gap:4px;padding:2px}
  #mist-panel .mg-families i{width:13px;height:13px}
 }
+/* Native inputs keep text in a closed tree. Clip the same wheel to the
+   letters without touching the value or painting over the insertion caret. */
+body[data-mist-rainbow]{
+ --mg-rainbow-strip:repeating-linear-gradient(92deg,var(--mg-rainbow-0),var(--mg-rainbow-1) .85em,
+  var(--mg-rainbow-2) 1.7em,var(--mg-rainbow-3) 2.55em,var(--mg-rainbow-4) 3.4em,
+  var(--mg-rainbow-5) 4.25em,var(--mg-rainbow-6) 5.1em,var(--mg-rainbow-7) 5.95em,var(--mg-rainbow-0) 6.8em);
+ --mg-rainbow-edge:0 1px 1.5px #001120c9,0 0 1px #001120ad
+}
+body[data-mist-rainbow][data-mist-ink=dark]{--mg-rainbow-edge:0 1px 1.5px #fff9,0 0 1px #fffd}
+body[data-mist-rainbow][data-mist-ink=dark] #mist-panel .grid button span{
+ background:linear-gradient(transparent,#f4fbffc9 45%,#f4fbffec)
+}
+body[data-mist-rainbow][data-mist-ink=dark] #mist-panel #mg-local span{background:#f4fbffda}
+body[data-mist-rainbow] #mist-menu button[data-active]:enabled{
+ color:var(--mg-ink)!important;background:var(--mg-pressed)!important;
+ box-shadow:inset 0 0 0 1px var(--mg-focus)
+}
+body[data-mist][data-mist-rainbow] :is(#mist-panel,[data-mist-zone],[data-menu-material],[role=dialog])
+ :is(input:not([type]),input[type=text],input[type=search],input[type=email],input[type=url],input[type=tel],textarea){
+ background-image:var(--mg-rainbow-strip)!important;background-clip:text!important;
+ -webkit-text-fill-color:transparent;caret-color:var(--mg-ink)
+}
+body[data-mist-rainbow] :is(input,textarea)::selection{background:#145593;-webkit-text-fill-color:white}
+body[data-mist-rainbow] [data-chat-flow] a{text-decoration:underline;text-underline-offset:.18em}

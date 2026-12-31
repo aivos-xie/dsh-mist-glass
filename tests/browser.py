@@ -64,7 +64,7 @@ def contrast(bg,fg):
 def load(p):
     p.route('https://mist.invalid/**',lambda r:r.fulfill(body=FIXTURE,content_type='text/html'))
     p.goto('https://mist.invalid/')
-    p.add_script_tag(path=str(ROOT/'pkg/lib/client.js'))
+    p.add_script_tag(path=str(ROOT/'lib/client.js'))
     p.wait_for_selector('[data-mist-zone=reading]')
     p.wait_for_timeout(250)
 def input_picture(p,name):

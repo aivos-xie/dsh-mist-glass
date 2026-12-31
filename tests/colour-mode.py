@@ -92,7 +92,7 @@ with sync_playwright() as pw:
     page.locator("[data-ink=light]").click()
     colorful.click()
     expect_mode("colorful")
-    assert prefs()['ink']=='light' and prefs()['family']=='auto'
+    assert prefs()['ink']=='auto' and prefs()['family']=='auto'
     page.locator("[data-ink=auto]").click()
     expect_mode("colorful")
     contrast.click()

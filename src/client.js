@@ -35,6 +35,11 @@ function start(ctx){
    <button type="button" data-type="bold" title="正文增大 2 像素并加粗">加粗</button>
   </div>
  </div>
+ <div class="ink-title">字色明暗</div>
+ <div class="ink-choice" role="group" aria-label="文字颜色">
+  <button data-ink="auto" aria-pressed="true">自动</button><button data-ink="dark" aria-pressed="false">深色字</button><button data-ink="light" aria-pressed="false">浅色字</button>
+ </div>
+ <p id="ink-note"></p>
  ${mistPaletteMarkup()}
  <p id="mg-mode-note" aria-live="polite"></p>
  <div id="mg-example"><b>山海之间</b><span>正文示例</span><span>辅助文字</span><span>链接</span><code id="mg-hex"></code></div>
@@ -58,15 +63,11 @@ function start(ctx){
    </div>
   </details>
  </div>
- <div class="ink-title">字色明暗</div>
- <div class="ink-choice" role="group" aria-label="文字颜色">
-  <button data-ink="auto" aria-pressed="true">自动</button><button data-ink="dark" aria-pressed="false">深色字</button><button data-ink="light" aria-pressed="false">浅色字</button>
- </div>
- <p id="ink-note">切换壁纸后，整页文字一起换色。</p>
  <label>输入框通透度<input type="range" id="cardClear" min="0" max="100"><output></output></label>
  <label>输入框磨砂<input type="range" id="cardBlur" min="0" max="40"><output></output></label>
  <label>悬浮阴影<input type="range" id="cardShadow" min="0" max="100"><output></output></label>
- <label>面板通透度<input type="range" id="clarity" min="0" max="100"><output></output></label>
+ <label>面板通透度<input type="range" id="clarity" min="0" max="120" aria-describedby="mg-clarity-note"><output for="clarity"></output></label>
+ <p id="mg-clarity-note">超过 100% 会减弱文字保护，120% 完全透出壁纸。</p>
  <label>背景压暗<input type="range" id="fog" min="0" max="90"><output></output></label>
  <label>模糊半径<input type="range" id="blur" min="4" max="52"><output></output></label>
  <label>色彩饱和<input type="range" id="saturation" min="100" max="240"><output></output></label>
@@ -114,13 +115,31 @@ function start(ctx){
  // mode field compatible with earlier previews, including wallpaper overrides.
  for(const button of panel.querySelectorAll('[data-family]'))button.onclick=()=>{
   const {family,colourMode}=button.dataset
-  change({family:colourMode?'auto':family,mode:colourMode||'standard'})
+  // Returning to either wallpaper mode must also release an old ink lock.
+  change(colourMode?{family:'auto',mode:colourMode,ink:'auto'}:{family,mode:'standard'})
  }
  for(const button of panel.querySelectorAll('[data-ink]'))button.onclick=()=>change({ink:button.dataset.ink})
  for(const button of panel.querySelectorAll('.mg-type [data-type]'))button.onclick=()=>change({type:button.dataset.type})
  const precisionButtons=panel.querySelectorAll('[data-precision]')
  for(const button of precisionButtons)button.onclick=()=>change({precision:Number(button.dataset.precision)})
  const targetRange=$('#coverage'),picker=$('#mg-picker'),marker=$('#mg-picker i')
+ // Keep input, label and output native. All the movement is on the
+ // non-interactive rail underneath, with no timers or layout reads on drag.
+ const ranges=[...panel.querySelectorAll('#glass input[type=range]:not(#coverage)')]
+ for(const [i,input] of [targetRange,...ranges].entries()){
+  const label=input.parentElement
+  label.classList.add('mg-slider')
+  label.style.setProperty('--mg-delay',-(i*.71%3)+'s')
+  input.nextElementSibling.setAttribute('for',input.id)
+  label.insertAdjacentHTML('beforeend','<span class="mg-slider-track" aria-hidden="true"><span class="mg-slider-fill"><span class="mg-slider-glints"><i class="star"></i><i class="star"></i><i class="star"></i></span></span></span>')
+ }
+ function paintSlider(input,value,unit){
+  if(input.valueAsNumber!==value)input.value=value
+  const at=(value-input.min)/(input.max-input.min)
+  input.parentElement.style.setProperty('--mg-at',at)
+  input.parentElement.classList.toggle('mg-empty',at===0)
+  input.nextElementSibling.value=value+unit
+ }
  const clampPoint=v=>Math.max(0,Math.min(100,Math.round(v)))
  function setPoint(x,y){
   if(picker.disabled)return
@@ -140,13 +159,10 @@ function start(ctx){
  }
  $('#mg-full').onclick=()=>change({point:null})
  function showCoverage(value){
-  targetRange.value=value
-  targetRange.style.setProperty('--progress',value+'%')
-  targetRange.nextElementSibling.value=value+'%'
+  paintSlider(targetRange,value,'%')
   targetRange.setAttribute('aria-valuetext',value===0?'关闭局部保护':'目标 '+value+'%')
-  const note=targetRange.disabled?(prefs.clarity===100&&!prefs.contrast&&!preferContrast.matches?
-   '完全通透时不启用局部保护。降低面板通透度后可调。':'增强对比度已接管保护范围。'):
-   value?'目标是让 '+value+'% 的采样点达到文字对比度要求。调低可保留更多壁纸原色。':'已关闭阅读区和侧栏的局部保护，明暗交界处可能较难阅读。'
+  const note=targetRange.disabled?'增强对比度已接管保护范围。':
+   value?'目标是让 '+value+'% 的采样点达到文字对比度要求。通透度 100% 时仍会保护文字，设为 0% 可关闭。':'已关闭局部保护，明暗交界处可能较难阅读。'
   $('#mg-coverage-note').textContent=note
  }
  targetRange.oninput=()=>{
@@ -288,7 +304,6 @@ function start(ctx){
  }
  // Update the touched control synchronously. Keep filter geometry and
  // wallpaper analysis out of the high-frequency input event path.
- const ranges=[...panel.querySelectorAll('#glass input[type=range]:not(#coverage)')]
  let previewFrame=0,dirtyLenses=false,dirtyColours=false,colourTimer=0
  // Body variables restyle the entire transcript. Mutating a live CSSRule
  // also slows later slider changes in Chromium. Cache the actual surfaces
@@ -323,18 +338,22 @@ function start(ctx){
  }
  function paintRange(input,global=body.style){
   const k=input.id,v=prefs[k]
-  if(input.valueAsNumber!==v)input.value=v
-  input.style.setProperty('--progress',100*(v-input.min)/(input.max-input.min)+'%')
-  input.nextElementSibling.value=v+(['cardShadow','cardClear','clarity','fog','saturation','white'].includes(k)?'%':'px')
+  paintSlider(input,v,['cardShadow','cardClear','clarity','fog','saturation','white'].includes(k)?'%':'px')
   if(k==='cardShadow')cardPaint.setProperty('--mist-card-shadow',v/100)
   else if(k==='cardClear')cardPaint.setProperty('--mist-card-alpha',(100-v)/100)
   else if(k==='cardBlur')cardPaint.setProperty('--mist-card-blur',v+'px')
   else if(k==='clarity'){
-   const clear=prefs.contrast||preferContrast.matches?0:v/100
+   const enhanced=prefs.contrast||preferContrast.matches
+   const clear=enhanced?0:Math.min(1,v/100)
+   const alpha=enhanced?1:Math.min(1,(input.max-v)/(input.max-100))
+   $('#mg-clarity-note').hidden=enhanced
+   input.setAttribute('aria-valuetext',v+'%'+(v>100?'，增强通透':''))
    body.toggleAttribute('data-mist-clear',!!clear&&body.hasAttribute('data-mist'))
+   body.toggleAttribute('data-mist-extra',alpha<1&&body.hasAttribute('data-mist'))
    panes.setProperty('--mg-density',1-clear)
-   panes.setProperty('--mg-pane-factor',.24*(1-clear)+.009*clear)
-   panes.setProperty('--mg-side-factor',.68*(1-clear)**1.5+.048*clear)
+   panes.setProperty('--mg-pane-alpha',alpha)
+   panes.setProperty('--mg-pane-factor',(.24*(1-clear)+.009*clear)*alpha)
+   panes.setProperty('--mg-side-factor',(.68*(1-clear)**1.5+.048*clear)*alpha)
   }else if(k==='blur'){
    global.setProperty('--mist-blur',v+'px')
    panes.setProperty('--mg-layer-blur',v+'px')
@@ -387,10 +406,6 @@ function start(ctx){
   if(v===prefs[k])return
   prefs[k]=v
   paintRange(input,glassPreview)
-  if(k==='clarity'&&targetRange.disabled!==(v===100||prefs.contrast||preferContrast.matches)){
-   targetRange.disabled=v===100||prefs.contrast||preferContrast.matches
-   showCoverage(mistColourPrefs(prefs).coverage)
-  }
   persistence.save(true)
   if(k==='cardClear'||k==='cardShadow')return
   preview(k!=='clarity'&&k!=='fog',k==='clarity'||k==='fog'||k==='white'||k==='saturation')
@@ -432,7 +447,7 @@ function start(ctx){
   $('#contrast').closest('label').title=preferContrast.matches?'跟随系统的更高对比度设置':'增强文字与玻璃底色的对比度'
   const colour=mistColourPrefs(prefs),individual=colour!==prefs
   for(const b of precisionButtons)b.setAttribute('aria-pressed',String(+b.dataset.precision===colour.precision))
-  targetRange.disabled=highContrast||prefs.clarity===100
+  targetRange.disabled=highContrast
   showCoverage(colour.coverage)
   const point=colour.point
   $('#mg-position').textContent=point?'横向 '+point[0]+'% · 纵向 '+point[1]+'%':'全图自动'
@@ -444,9 +459,10 @@ function start(ctx){
   const colorful=colour.family==='auto'&&colour.mode==='colorful'
   const selected=colorful?'colorful':colour.family
   const hint=colorful?(highContrast?'彩色字体已暂停，当前优先使用'+(preferContrast.matches?'系统高对比度。':'增强对比度。'):
-   '根据壁纸色相为整页文字配色。切换壁纸时一起换色。'):colour.family==='auto'?
-   '按壁纸主色选择预设色系。选「彩色字体」可让整页文字颜色更鲜明。':'已固定文字色系。选「彩色字体」可让文字随壁纸换色。'
-  $('[data-family=colorful]').title='随壁纸自动调整整页文字的色相'
+   '整页文字逐字变色。壁纸主色决定彩虹的起始颜色。'):colour.family==='auto'?
+   '文字跟随壁纸主色。点「彩色字体」可让每行文字呈现多种颜色。':'已固定文字色系。点「随壁纸」可恢复自动配色和明暗。'
+  $('[data-family=auto]').title='按壁纸取色，同时恢复自动明暗'
+  $('[data-family=colorful]').title='整页逐字彩虹配色，同时恢复自动明暗'
   if($('#mg-mode-note').textContent!==hint)$('#mg-mode-note').textContent=hint
   $('#mg-scope').setAttribute('aria-pressed',String(individual))
   $('#mg-scope').title=individual?'取消单独设置，恢复通用配色和采样':'开启后，配色、采样和取色点只应用到当前壁纸'
@@ -460,9 +476,9 @@ function start(ctx){
   for(const button of panel.querySelectorAll('[data-ink]'))button.setAttribute('aria-pressed',String(colour.ink===button.dataset.ink))
   for(const button of panel.querySelectorAll('[data-family]'))button.setAttribute('aria-pressed',String(selected===button.dataset.family))
   $('.ink-choice').dataset.choice=colour.ink
-  $('#ink-note').textContent=individual?'色系、配色模式和明暗已单独保存。关闭「仅此壁纸」可恢复通用配色。':colour.ink==='auto'
-   ?colour.family==='auto'?'整页文字随壁纸亮度选择深浅。滚动时保持稳定。':colour.family==='custom'?'按壁纸亮度选用自定义深色或浅色，必要时微调明度。':'色系已固定，整页文字随壁纸亮度自动选择深浅。'
-   :'已锁定'+(colour.ink==='dark'?'深色':'浅色')+'文字。'+(colour.family==='auto'?'色系随壁纸变化。':'切换壁纸时保持当前配色。')
+  $('#ink-note').textContent=(individual?'仅此壁纸 · ':'')+(colour.ink==='auto'
+   ?'暗背景用浅色字，亮背景用深色字。'
+   :'已锁定'+(colour.ink==='dark'?'深色':'浅色')+'字。点「自动」可根据壁纸亮度切换。')
   tiles.forEach((b,i)=>{const pic=pics[i]||custom;b.hidden=!pic;if(lastCustom===null||i===8&&custom!==lastCustom)b.style.backgroundImage=pic?'url("'+pic+'")':'';b.setAttribute('aria-pressed',String(!item&&i===(prefs.index===8&&!custom?0:prefs.index)))})
   lastCustom=custom
   $('#remove').hidden=!custom
@@ -584,7 +600,7 @@ function start(ctx){
   syncPaint(false)
   for(const api of lenses.values())api.destroy()
   body.removeAttribute('data-mist');delete body.dataset.mistPalette;delete body.dataset.mistContrast
-  delete body.dataset.mistClear;delete body.dataset.mistType
+  delete body.dataset.mistClear;delete body.dataset.mistExtra;delete body.dataset.mistType
   clearTimeout(settingsFrame)
   for(const k of ['wall','blur','saturation','mini-saturation','pane-saturation','pop-saturation','glass-opacity'])body.style.removeProperty('--mist-'+k)
   leaveSettingsPage()

@@ -1,4 +1,9 @@
 /* Keep the optical edge and foreground independent of pane density. */
+/* Above 100 only fade the backdrop. Labels, the composer, settings and
+   menus keep their own opacity and contrast. */
+body[data-mist][data-mist-clear] :is([data-mist-zone=reading],[data-mist-zone=page],[data-mist-zone=right],[data-mist-zone=sidebar],[data-mist-zone=hero])::before{
+ opacity:var(--mg-pane-alpha);
+}
 body[data-mist][data-mist-clear] :is([data-mist-zone=reading],[data-mist-zone=page],[data-mist-zone=right],[data-mist-zone=sidebar])::before{
  background:linear-gradient(124deg,#ffffff13,transparent 26%,transparent 74%,#ffffff09),
  var(--mg-map,none) center/100% 100% no-repeat,
@@ -12,7 +17,9 @@ body[data-mist][data-mist-clear] [data-mist-zone=sidebar]::before{
  background-color:rgb(var(--mg-frost-rgb)/calc(.28 * var(--mg-density)));
 }
 body[data-mist][data-mist-clear] [data-mist-zone=reading] [data-slot="conversation.header"]>header{
- backdrop-filter:blur(calc(var(--mist-blur)*var(--mg-side-factor))) saturate(112%);
+ background:linear-gradient(143deg,rgb(255 255 255/calc(.07 * var(--mg-pane-alpha))),transparent 42%,rgb(255 255 255/calc(.024 * var(--mg-pane-alpha)))),
+  color-mix(in srgb,var(--mg-card) calc(100% * var(--mg-pane-alpha)),transparent)!important;
+ backdrop-filter:blur(calc(var(--mist-blur)*var(--mg-side-factor))) saturate(calc(100% + 12% * var(--mg-pane-alpha)));
 }
 body[data-mist] :is([data-composer-seat], [data-phase=hero], [data-mist-zone]) [data-composer-card]{
  --card-fill:var(--mist-card-alpha,.08);
@@ -27,10 +34,11 @@ body[data-mist] [data-composer-card]:not([data-lg-optics=svg]){
 body[data-mist] :is([data-composer-seat], [data-phase=hero], [data-mist-zone]) [data-composer-card]:focus-within{
  box-shadow:var(--card-rim),0 0 0 2px color-mix(in srgb,var(--mg-focus) 42%,transparent),0 12px 28px -9px rgb(6 25 50 / calc(.74 * var(--mist-card-shadow,.45)))!important;
 }
-body[data-mist][data-mist-clear] [data-sidebar-drawer] [data-mist-zone=sidebar]::before{background:var(--mg-shine),var(--mg-floating);backdrop-filter:var(--mg-pop)}
+body[data-mist][data-mist-clear] [data-sidebar-drawer] [data-mist-zone=sidebar]::before{opacity:1;background:var(--mg-shine),var(--mg-floating);backdrop-filter:var(--mg-pop)}
 /* Avoid a second, static copy of a moving wallpaper inside the settings sheet. */
 body[data-mist]:has(#mist-media[data-state=ready]) [data-shortcut-modal=settings]::before{content:none}
 #mist-panel label:has(#clarity:disabled){opacity:.55}
+#mist-panel #mg-clarity-note{font-size:12px;line-height:1.5;color:var(--mg-sub);margin:0 0 8px}
 @media(prefers-contrast:more){
  body[data-mist-clear] :is([data-mist-zone=sidebar],[data-mist-zone=reading])::before{background-color:rgb(var(--mg-frost-rgb)/.35)}
 }

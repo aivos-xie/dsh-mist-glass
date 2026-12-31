@@ -2,3 +2,10 @@
 /vendor/webwallgl/LICENSE text eol=lf
 /vendor/webwallgl/MPL-2.0.txt text eol=lf
 *.tgz binary
+# Preserve the exact bytes checked against the distributed archive.
+/host.js -text whitespace=cr-at-eol
+/lib/client.js -text whitespace=cr-at-eol
+/cordis.patch.yml -text whitespace=cr-at-eol
+/package.json -text whitespace=cr-at-eol
+/NOTICE-MIT.txt -text whitespace=cr-at-eol
+/vendor/webwallgl/NOTICE.txt text eol=lf

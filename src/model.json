@@ -287,15 +287,16 @@
   },
   "fallback": {
     "severe": 0.65,
-    "maxAlpha": 0.52,
-    "splitCap": 0.2,
+    "maxAlpha": 0.72,
     "splitLow": 0.015,
     "splitHigh": 0.72,
     "softCap": 0.25
   },
   "video": {
     "probeMs": 300,
+    "adaptMs": 3000,
     "cutAlpha": 0.62,
+    "strongCutAlpha": 0.7,
     "holdMs": 300,
     "crashCoverage": 0.35,
     "releaseCoverage": 0.9,

@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 from browser import FIXTURE, ROOT
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--client', type=Path, default=ROOT/'pkg/lib/client.js')
+parser.add_argument('--client', type=Path, default=ROOT/'lib/client.js')
 parser.add_argument('--baseline', action='store_true')
 parser.add_argument('--json', type=Path)
 args = parser.parse_args()

@@ -1,5 +1,5 @@
 """Verify one whole-page palette, actual glyph pixels, stable playback and explicit resampling."""
-from browser import ROOT, load, raster, ImageColor
+from browser import ROOT, contrast, load, raster, ImageColor
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import base64, json, subprocess, tempfile
@@ -49,9 +49,10 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory(dir=ROOT/'checks') as 
         for lo,hi in [(330,448),(560,746)]:
             glyph=pixels[249:255,lo:hi,:]
             assert np.max(abs(np.median(glyph,axis=(0,1))-rgb))<.035,(state(),glyph.mean(axis=(0,1)))
-        under=pixels[226:230,320:460].mean()
-        over=pixels[226:230,540:736].mean()
-        assert (under-over if a=='white' else over-under)>.65,(under,over)
+        under=pixels[226:230,320:460].mean(axis=(0,1))
+        over=pixels[226:230,540:736].mean(axis=(0,1))
+        assert (under-over if a=='white' else over-under).mean()>.2,(under,over)
+        assert min(contrast(under,rgb),contrast(over,rgb))>=4.5,(under,over,rgb)
         assert p.evaluate("""()=>originalNode===document.querySelector('#line').firstChild&&
           getComputedStyle(originalNode.parentNode).backgroundColor==='rgba(0, 0, 0, 0)'&&
           CSS.highlights.size===1&&CSS.highlights.has('native-editor')""")
