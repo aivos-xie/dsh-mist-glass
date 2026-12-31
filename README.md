@@ -1,6 +1,45 @@
 # 雾境 · DeepSeek Harness 液态玻璃主题
 
-[在线预览](https://aivos-xie.github.io/dsh-mist-glass/) · [插件市场](https://awesome-dsh-plugin.com/p/aivos-xie/dsh-mist-glass/) · [下载雾境 3.9.1 安装包](https://raw.githubusercontent.com/aivos-xie/dsh-mist-glass/main/dsh-mist-glass-3.9.1.tgz)
+[在线预览](https://aivos-xie.github.io/dsh-mist-glass/) · [插件市场](https://awesome-dsh-plugin.com/p/aivos-xie/dsh-mist-glass/) · [下载雾境 3.9.1 安装包](https://github.com/aivos-xie/dsh-mist-glass/releases/download/v3.9.1/dsh-mist-glass-3.9.1.tgz)
+
+## 构建与升级
+
+复制下面这句话发给 **DeepSeek Hermes**。
+
+```text
+请在我当前使用的 DeepSeek Harness 配置中安装并启用雾境主题（https://github.com/aivos-xie/dsh-mist-glass），如果已安装就升级到最新版，完成后确认插件版本和启用状态。
+```
+
+首次安装也可以直接下载上方的 `.tgz` 安装包，在 Harness 的「插件 → 添加插件」中加载并启用 `dsh-mist-glass`。
+
+<details>
+<summary>手动构建、升级与回退</summary>
+
+在项目根目录运行以下命令生成 `dsh-mist-glass-3.9.1.tgz` 并检查压缩包。
+
+```powershell
+node build.mjs
+node --check lib/client.js
+node --check host.js
+npm pack ./checks/package --ignore-scripts
+node tests/notice.mjs
+```
+
+已通过本地 `.tgz` 安装并启用雾境的用户，可以在项目根目录运行以下命令升级。
+
+```powershell
+node install.mjs --dry-run
+node install.mjs
+```
+
+安装器把改动前的文件保存在 `~/.dsh/dsh-mist-glass/before-时间戳`，并校验替换结果。完全退出并重新启动 Harness 后加载新版。需要回退时，使用安装器输出的实际备份名。若发现升级后文件已被修改，安装器会停止覆盖。
+
+```powershell
+node install.mjs --restore before-时间戳 --dry-run
+node install.mjs --restore before-时间戳
+```
+
+</details>
 
 ## 实机截图
 
@@ -110,32 +149,6 @@
 颜色沿模型提供的档位顺序展开。以冷色壁纸为例，High、XHigh、Max、Ultra 分别对应紫罗兰、玫粉、珊瑚和琥珀。出现额外档位时，雾境会在色带中为它们留出位置。实际可选档位由模型决定，Off 和默认状态保持中性色。
 
 滑杆由雾境内置，通过 Harness 的模型菜单插槽和当前会话的模型目录读写档位。交互思路参考 [Microqian2th 的 dsh-codex-effort-slider](https://github.com/Microqian2th/dsh-codex-effort-slider)，无需额外安装。检测到该独立插件已经接管推理等级行时，雾境让出滑杆位置。
-
-## 构建与升级
-
-在项目根目录运行以下命令生成 `dsh-mist-glass-3.9.1.tgz` 并检查压缩包。
-
-```powershell
-node build.mjs
-node --check lib/client.js
-node --check host.js
-npm pack ./checks/package --ignore-scripts
-node tests/notice.mjs
-```
-
-已有并启用的本地雾境插件可用安装器升级。第一次安装请用 Harness 的本地插件安装流程加载打包生成的 `.tgz`，并启用 `dsh-mist-glass`。
-
-```powershell
-node install.mjs --dry-run
-node install.mjs
-```
-
-安装器把改动前的文件保存在 `~/.dsh/dsh-mist-glass/before-时间戳`，并校验替换结果。完全退出并重新启动 Harness 后加载新版。需要回退时，使用安装器输出的实际备份名。若发现升级后文件已被修改，安装器会停止覆盖。
-
-```powershell
-node install.mjs --restore before-时间戳 --dry-run
-node install.mjs --restore before-时间戳
-```
 
 ## 验证
 
